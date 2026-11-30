@@ -31,7 +31,7 @@ import (
 const (
 	testOwner = "test-persona"
 	testRepo  = "kei-sandbox"
-	testToken = "ghp_fake_test_token_value"
+	testToken = "test-github-token"
 )
 
 // fakeGitHub is an in-memory GitHub REST API covering only the endpoints the
@@ -369,5 +369,19 @@ func TestRefusesNonSandboxRepo(t *testing.T) {
 	}
 	if len(f.writes) != 0 {
 		t.Errorf("refused run still wrote %v", f.writes)
+	}
+}
+
+func TestSendsSeedTokenAsBearerAuthorization(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Authorization")
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	var out strings.Builder
+	Seed(context.Background(), newClient(srv.URL, "test-github-token", srv.Client()), defaultOptions(), seedkit.NewReport(&out, true))
+	if got != "Bearer test-github-token" {
+		t.Fatalf("Authorization = %q, want %q", got, "Bearer test-github-token")
 	}
 }

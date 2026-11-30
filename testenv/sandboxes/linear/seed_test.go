@@ -30,7 +30,7 @@ import (
 const (
 	testTeamKey = "KSB"
 	testTeamID  = "team-1"
-	testAPIKey  = "lin_api_fake_test_key_value"
+	testAPIKey  = "test-linear-key"
 )
 
 // fakeLinear is an in-memory Linear GraphQL API. It dispatches on the
@@ -293,5 +293,19 @@ func TestGraphQLErrorsAreReported(t *testing.T) {
 	err := Seed(context.Background(), newClient(srv.URL, testAPIKey, srv.Client()), Options{TeamKey: testTeamKey}, seedkit.NewReport(&out, false, testAPIKey))
 	if err == nil || !strings.Contains(err.Error(), "Authentication required") {
 		t.Fatalf("err = %v, want the GraphQL error message", err)
+	}
+}
+
+func TestSendsAPIKeyAsBareAuthorization(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Authorization")
+		w.Write([]byte(`{"data":{"teams":{"nodes":[]}}}`))
+	}))
+	defer srv.Close()
+	var out strings.Builder
+	Seed(context.Background(), newClient(srv.URL, "test-linear-key", srv.Client()), Options{TeamKey: testTeamKey}, seedkit.NewReport(&out, true))
+	if got != "test-linear-key" {
+		t.Fatalf("Authorization = %q, want the bare key %q", got, "test-linear-key")
 	}
 }
