@@ -18,15 +18,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connection"
-	github "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/github/v1"
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/github/v1/githubops"
-	linear "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/linear/v1"
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/linear/v1/linearops"
 	contractspb "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/contracts/v1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -55,6 +55,13 @@ type adapterEnv struct {
 	capture  *bodyCapture
 	requests []requestSpec
 	rep      *reporter
+	// env resolves ${KEI_SANDBOX_*} placeholders in request args; secrets
+	// are the credential variable names that must never be placeholders.
+	env       map[string]string
+	secrets   map[string]bool
+	opTimeout time.Duration
+	// graphql marks a connector whose ops answer a GraphQL envelope.
+	graphql bool
 }
 
 // newHTTPConn builds the authenticated connection the generated ops run on.
@@ -70,35 +77,54 @@ func newHTTPConn(env adapterEnv) (connection.HTTP, error) {
 // call error plus a fresh response message for the strict re-unmarshal.
 type opFunc func(ctx context.Context, args json.RawMessage) (proto.Message, error)
 
-// check runs one request spec: invoke the op, then strict-unmarshal the
-// captured raw body with DiscardUnknown=false. A call error is reported as
-// ERROR (the sandbox answered but not contract-clean), a strict unmarshal
-// failure as DRIFT, success as PASS. Only the call error is shown when both
-// fire: an error body is not the response schema.
-func (env adapterEnv) check(op string, fn opFunc) {
-	resp, callErr := fn(env.ctx, argsOf(env.requests, op))
-	if callErr != nil {
+// check runs one request spec: expand its args, invoke the op, then
+// strict-unmarshal the captured body with DiscardUnknown=false after the
+// same normalization the generated decode applies (GraphQL envelope, top-level
+// array). A call error is reported as ERROR (the sandbox answered but not
+// contract-clean), a strict unmarshal failure as DRIFT with one finding per
+// misfit, success as PASS. Only the call error is shown when both fire: an
+// error body is not the response schema.
+func (env adapterEnv) check(spec requestSpec, fn opFunc) {
+	op := spec.Op
+	args, err := expandArgs(spec.Args, env.env, env.secrets)
+	if err != nil {
+		env.rep.err(env.connID, op, err)
+		return
+	}
+	ctx := env.ctx
+	if env.opTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, env.opTimeout)
+		defer cancel()
+	}
+	resp, callErr := fn(ctx, args)
+	if callErr != nil && !errors.Is(callErr, connection.ErrDecode) {
 		env.rep.err(env.connID, op, callErr)
 		return
 	}
+	// A decode failure means even the lenient unmarshal rejected the body
+	// (e.g. a type change): that is drift, explained by the analyzer below.
 	if resp == nil {
 		env.rep.err(env.connID, op, fmt.Errorf("no response message for strict check"))
 		return
 	}
-	if err := strictUnmarshal(env.capture.take(), resp); err != nil {
-		env.rep.drift(env.connID, op, err)
+	md := resp.ProtoReflect().Descriptor()
+	body, err := normalizeBody(env.capture.take(), md, env.graphql)
+	if err != nil {
+		env.rep.drift(env.connID, op, []finding{{Path: "$", Provider: err.Error(), Expected: "object " + string(md.Name())}})
+		return
+	}
+	if err := strictUnmarshal(body, resp); err != nil {
+		fs := analyze(body, md)
+		if len(fs) == 0 {
+			// protojson rejected something the analyzer does not model. Its
+			// message can quote provider values, so it is not printed.
+			fs = []finding{{Path: "$", Provider: "undiagnosed", Expected: "strict protojson decode of " + string(md.Name()) + " (run locally for detail)"}}
+		}
+		env.rep.drift(env.connID, op, fs)
 		return
 	}
 	env.rep.pass(env.connID, op)
-}
-
-func argsOf(reqs []requestSpec, op string) json.RawMessage {
-	for _, r := range reqs {
-		if r.Op == op {
-			return r.Args
-		}
-	}
-	return nil
 }
 
 // strictUnmarshal re-unmarshals the raw provider body into the operation's
@@ -123,98 +149,73 @@ func unmarshalArgs(args json.RawMessage, req proto.Message) error {
 	return (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(args, req)
 }
 
-// githubOps maps the github READ operation ids to calls over a connection.
-func githubOps(conn connection.HTTP) map[string]opFunc {
-	q := githubops.New(conn)
-	return map[string]opFunc{
-		"github.actions.runs.list": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.ListWorkflowRunsRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.ListWorkflowRuns(ctx, req)
-			return new(github.ListWorkflowRunsResponse), err
-		},
-		"github.git.refs.get": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.GetRefRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.GetRef(ctx, req)
-			return new(github.GetRefResponse), err
-		},
-		"github.issues.get": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.GetIssueRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.GetIssue(ctx, req)
-			return new(github.GetIssueResponse), err
-		},
-		"github.issues.list": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.ListIssuesRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.ListIssues(ctx, req)
-			return new(github.ListIssuesResponse), err
-		},
-		"github.pulls.get": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.GetPullRequestRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.GetPullRequest(ctx, req)
-			return new(github.GetPullRequestResponse), err
-		},
-		"github.pulls.list": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.ListPullsRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.ListPulls(ctx, req)
-			return new(github.ListPullsResponse), err
-		},
-		"github.pulls.reviews.list": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(github.ListPullReviewsRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.ListReviews(ctx, req)
-			return new(github.ListPullReviewsResponse), err
-		},
+// opOf adapts one generated operation method to an opFunc: it fills a fresh
+// request from the args and returns a fresh response message for the strict
+// re-unmarshal (the method's own response is lenient and nil on error).
+func opOf[Req, Resp proto.Message](call func(context.Context, Req) (Resp, error)) opFunc {
+	return func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
+		var zeroReq Req
+		req := zeroReq.ProtoReflect().New().Interface().(Req)
+		if err := unmarshalArgs(args, req); err != nil {
+			return nil, fmt.Errorf("request args: %w", err)
+		}
+		_, err := call(ctx, req)
+		var zeroResp Resp
+		return zeroResp.ProtoReflect().New().Interface(), err
 	}
 }
 
-// linearOps maps the linear READ operation ids to calls over a connection.
+// githubOps maps every github READ operation id to its generated call.
+func githubOps(conn connection.HTTP) map[string]opFunc {
+	q := githubops.New(conn)
+	return map[string]opFunc{
+		"github.actions.runs.attempts.get":   opOf(q.GetRunAttempt),
+		"github.actions.runs.jobs.list":      opOf(q.ListRunJobs),
+		"github.actions.runs.list":           opOf(q.ListWorkflowRuns),
+		"github.actions.workflows.runs.list": opOf(q.ListWorkflowRunsByWorkflow),
+		"github.checks.runs.list":            opOf(q.ListCheckRuns),
+		"github.git.commits.get":             opOf(q.GetGitCommit),
+		"github.git.refs.get":                opOf(q.GetRef),
+		"github.issues.get":                  opOf(q.GetIssue),
+		"github.issues.list":                 opOf(q.ListIssues),
+		"github.pulls.get":                   opOf(q.GetPullRequest),
+		"github.pulls.list":                  opOf(q.ListPulls),
+		"github.pulls.reviews.list":          opOf(q.ListReviews),
+		"github.repos.commits.get":           opOf(q.GetCommit),
+		"github.repos.commits.list":          opOf(q.ListCommits),
+		"github.repos.contents.get":          opOf(q.GetContents),
+		"github.repos.contents.list":         opOf(q.ListContents),
+		"github.repos.get":                   opOf(q.GetRepository),
+	}
+}
+
+// linearOps maps every linear READ operation id to its generated call.
 func linearOps(conn connection.HTTP) map[string]opFunc {
 	q := linearops.New(conn)
 	return map[string]opFunc{
-		"linear.issues.get": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(linear.GetIssueRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.GetIssue(ctx, req)
-			return new(linear.GetIssueResponse), err
-		},
-		"linear.issues.search": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(linear.SearchIssuesRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.SearchIssues(ctx, req)
-			return new(linear.SearchIssuesResponse), err
-		},
-		"linear.teams.get": func(ctx context.Context, args json.RawMessage) (proto.Message, error) {
-			req := new(linear.GetTeamRequest)
-			if err := unmarshalArgs(args, req); err != nil {
-				return nil, err
-			}
-			_, err := q.GetTeam(ctx, req)
-			return new(linear.GetTeamResponse), err
-		},
+		"linear.cycles.list":   opOf(q.ListCycles),
+		"linear.issues.get":    opOf(q.GetIssue),
+		"linear.issues.search": opOf(q.SearchIssues),
+		"linear.projects.list": opOf(q.ListProjects),
+		"linear.teams.get":     opOf(q.GetTeam),
 	}
+}
+
+// adapterOpIDs returns the op ids a connector's adapter can run. The tables
+// are built over a nil connection: only their keys are read.
+func adapterOpIDs(connID string) map[string]bool {
+	var table map[string]opFunc
+	switch connID {
+	case "github":
+		table = githubOps(nil)
+	case "linear":
+		table = linearOps(nil)
+	}
+	ids := map[string]bool{}
+	for id := range table {
+		ids[id] = true
+	}
+	return ids
 }
 
 // runOps executes the request file against one op table.
@@ -222,10 +223,10 @@ func runOps(env adapterEnv, table map[string]opFunc) {
 	for _, spec := range env.requests {
 		fn, ok := table[spec.Op]
 		if !ok {
-			env.rep.skip(env.connID, "no drift adapter for op "+spec.Op)
+			env.rep.err(env.connID, spec.Op, fmt.Errorf("no drift adapter for op"))
 			continue
 		}
-		env.check(spec.Op, fn)
+		env.check(spec, fn)
 	}
 }
 
@@ -244,6 +245,7 @@ func runLinear(env adapterEnv) {
 		env.rep.err(env.connID, env.connID+".connect", err)
 		return
 	}
+	env.graphql = true
 	runOps(env, linearOps(conn))
 }
 
