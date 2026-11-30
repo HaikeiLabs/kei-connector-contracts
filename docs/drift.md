@@ -8,7 +8,8 @@ with unknown fields rejected, and reports every place where the payload no
 longer fits the contract.
 
 Code: `tools/drift`. Request files: `testenv/drift/<connector>.json`.
-Workflow: `.github/workflows/drift.yaml` (04:23 UTC and on demand).
+Workflow: `.github/workflows/drift.yaml`, on the self-hosted `kei-eks-deploy`
+runner, 04:23 UTC and on manual dispatch only.
 
 ## What runs
 
@@ -46,8 +47,10 @@ The process exits 1 on any drift or error.
 `-require github,linear` (or `KEI_DRIFT_REQUIRE=github,linear`) turns a skip
 of those connectors into an `ERROR`. A required connector missing from the
 manifest is an error too. The nightly workflow requires github and linear,
-so a run without their sandbox secrets is red, not a green run that checked
-nothing.
+so a run without their sandbox credentials is red, not a green run that
+checked nothing. The workflow's first step also fails, with a message naming
+the missing variable, when `KEI_SANDBOX_GITHUB_TOKEN` or
+`KEI_SANDBOX_LINEAR_API_KEY` is absent from the runner environment.
 
 ### Reports and issues
 
@@ -62,37 +65,51 @@ with that title exists, it replaces that issue's body with the latest report
 and a link to the run, so each op has a single issue. Close the issue once
 the contract or the sandbox is fixed. The next failing run opens a new one.
 
-## Secrets and variables
+## Credentials and sandbox resources
 
-Credentials are repository **secrets**. The sandbox resources are repository
-**variables** (not secret, but kept out of the public files). The owner
-creates the sandbox accounts on the Haikei test persona and sets the values.
-Tokens are read-only.
+The workflow reads no repository secrets or variables. The `kei-eks-deploy`
+runner pod gets every `KEI_SANDBOX_*` variable from AWS Secrets Manager
+through External Secrets:
+
+| Secrets Manager entry | Provides |
+|---|---|
+| `kei/ci/connector-sandbox/github-read-token` | `KEI_SANDBOX_GITHUB_TOKEN` |
+| `kei/ci/connector-sandbox/linear-read-key` | `KEI_SANDBOX_LINEAR_API_KEY` |
+| `kei/ci/connector-sandbox/resources` | A JSON object whose keys are the resource variable names below |
+
+The owner creates the sandbox accounts on the Haikei test persona and
+stores the values. Tokens are read-only. Because the runner holds these
+credentials, the workflow triggers only on `schedule` and
+`workflow_dispatch`. Never add `pull_request` or `pull_request_target`: a
+pull request from a fork would run its code with the sandbox credentials.
+
+The tool reads plain environment variables, so the variable names are the
+contract. Where the values come from is the runner's concern.
 
 ### GitHub
 
-| Name | Kind | Value |
+| Variable | Kind | Value |
 |---|---|---|
-| `KEI_SANDBOX_GITHUB_TOKEN` | secret | Fine-grained PAT on the test persona, limited to the sandbox repository, read-only: Metadata, Contents, Issues, Pull requests, Actions. Add Checks read-only if the token form offers it; otherwise `github.checks.runs.list` reports a 403 `ERROR`. |
-| `KEI_SANDBOX_GITHUB_OWNER` | variable | Sandbox repository owner |
-| `KEI_SANDBOX_GITHUB_REPO` | variable | Sandbox repository name |
-| `KEI_SANDBOX_GITHUB_BRANCH` | variable | A branch, such as the default branch |
-| `KEI_SANDBOX_GITHUB_COMMIT_SHA` | variable | A full commit sha on that branch that has check runs |
-| `KEI_SANDBOX_GITHUB_FILE_PATH` | variable | A file path, such as `README.md` |
-| `KEI_SANDBOX_GITHUB_DIR_PATH` | variable | A directory path, such as `docs` |
-| `KEI_SANDBOX_GITHUB_ISSUE_NUMBER` | variable | An issue number |
-| `KEI_SANDBOX_GITHUB_PULL_NUMBER` | variable | A pull request number that has at least one review |
-| `KEI_SANDBOX_GITHUB_WORKFLOW_ID` | variable | A workflow file name, such as `ci.yaml` |
-| `KEI_SANDBOX_GITHUB_RUN_ID` | variable | A workflow run id. Runs expire with the repository's log retention, so pick a run within that window or raise the retention, and refresh it when it expires. |
+| `KEI_SANDBOX_GITHUB_TOKEN` | credential | Fine-grained PAT on the test persona, limited to the sandbox repository, read-only: Metadata, Contents, Issues, Pull requests, Actions. Add Checks read-only if the token form offers it; otherwise `github.checks.runs.list` reports a 403 `ERROR`. |
+| `KEI_SANDBOX_GITHUB_OWNER` | resource | Sandbox repository owner |
+| `KEI_SANDBOX_GITHUB_REPO` | resource | Sandbox repository name |
+| `KEI_SANDBOX_GITHUB_BRANCH` | resource | A branch, such as the default branch |
+| `KEI_SANDBOX_GITHUB_COMMIT_SHA` | resource | A full commit sha on that branch that has check runs |
+| `KEI_SANDBOX_GITHUB_FILE_PATH` | resource | A file path, such as `README.md` |
+| `KEI_SANDBOX_GITHUB_DIR_PATH` | resource | A directory path, such as `docs` |
+| `KEI_SANDBOX_GITHUB_ISSUE_NUMBER` | resource | An issue number |
+| `KEI_SANDBOX_GITHUB_PULL_NUMBER` | resource | A pull request number that has at least one review |
+| `KEI_SANDBOX_GITHUB_WORKFLOW_ID` | resource | A workflow file name, such as `ci.yaml` |
+| `KEI_SANDBOX_GITHUB_RUN_ID` | resource | A workflow run id. Runs expire with the sandbox repository's log retention, so pick a run within that window or raise the retention, and refresh it when it expires. |
 
 ### Linear
 
-| Name | Kind | Value |
+| Variable | Kind | Value |
 |---|---|---|
-| `KEI_SANDBOX_LINEAR_API_KEY` | secret | Personal API key on the test persona with Read permission only, restricted to the sandbox team |
-| `KEI_SANDBOX_LINEAR_TEAM_ID` | variable | The sandbox team's id (the UUID, not the key: `linear.cycles.list` filters on the id) |
-| `KEI_SANDBOX_LINEAR_ISSUE_ID` | variable | An issue identifier or id in that team |
-| `KEI_SANDBOX_LINEAR_SEARCH_TERM` | variable | A word that matches at least one seeded issue |
+| `KEI_SANDBOX_LINEAR_API_KEY` | credential | Personal API key on the test persona with Read permission only, restricted to the sandbox team |
+| `KEI_SANDBOX_LINEAR_TEAM_ID` | resource | The sandbox team's id (the UUID, not the key: `linear.cycles.list` filters on the id) |
+| `KEI_SANDBOX_LINEAR_ISSUE_ID` | resource | An issue identifier or id in that team |
+| `KEI_SANDBOX_LINEAR_SEARCH_TERM` | resource | A word that matches at least one seeded issue |
 
 Use synthetic seed data only. Payload values never reach the reports, but
 the sandbox content should still contain nothing real.
@@ -120,7 +137,9 @@ go run ./cmd/drift \
    `${KEI_SANDBOX_<CONNECTOR>_<FIELD>}` placeholders for every resource
    name. `go test ./...` in `tools/drift` fails until every read op is
    covered and every identifying arg is a placeholder.
-3. Document the secret and the resource variables above, with read-only
+3. Document the credential and resource variables above, with read-only
    scopes.
-4. Ask the owner to create the sandbox account and set the secrets and
-   variables, then add the connector to `-require` in the workflow.
+4. Ask the owner to create the sandbox account and store its credential and
+   resource ids in AWS Secrets Manager for the runner's External Secrets,
+   then add the connector to `-require` and to the credential check in the
+   workflow.

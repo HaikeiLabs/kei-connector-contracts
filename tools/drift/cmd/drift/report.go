@@ -75,7 +75,7 @@ func renderReport(f failure) string {
 	} else {
 		fmt.Fprintf(&b, "## Drift check error: `%s` (%s)\n\n", f.Op, f.Conn)
 		fmt.Fprintf(&b, "```\n%s\n```\n\n", strings.ReplaceAll(f.ErrorMsg, "```", "'''"))
-		b.WriteString("See docs/drift.md for the sandbox secrets and resource variables.\n")
+		b.WriteString("See docs/drift.md for the sandbox credential and resource variables.\n")
 	}
 	fmt.Fprintf(&b, "\nReproduce: `cd tools/drift && go run ./cmd/drift -connector %s` with the sandbox env set.\n", f.Conn)
 	return b.String()
