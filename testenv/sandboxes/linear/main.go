@@ -12,19 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Command linear seeds the Linear connector sandbox team with a deterministic
-// synthetic dataset: a labelled issue with a priority and two comments, an
-// issue with null fields, and a unicode issue.
+// Command linear reseeds the Linear connector sandbox team: it fills in
+// whatever is missing from a deterministic synthetic dataset (a searchable
+// labelled issue with a priority and two comments, an issue with null
+// fields, a unicode issue) and leaves existing data alone.
 //
-// It creates only what is missing (issue titles and comment bodies are the
-// idempotency keys), so re-runs never duplicate. --dry-run reads the team and
-// prints the plan without writing.
+// Issue titles and comment bodies are the idempotency keys, so re-runs never
+// duplicate. --dry-run reads the team and prints the plan without writing.
+// The last thing printed is the resources JSON for the
+// kei/ci/connector-sandbox/resources secret.
 //
 // The write-scoped seed key is read from KEI_SEED_LINEAR_API_KEY and is never
-// stored as a repository secret; drift uses a separate read-only key. See
-// docs/sandboxes.md.
+// stored; drift uses a separate read-only key. See docs/sandboxes.md.
 //
-//	go -C testenv/sandboxes run ./linear --team-key <KEY> [--dry-run]
+//	go -C testenv/sandboxes run ./linear --team-key <KEY> [--dry-run] [--resources-out FILE]
 package main
 
 import (
@@ -39,9 +40,10 @@ import (
 )
 
 func main() {
-	teamKey := flag.String("team-key", os.Getenv("KEI_SANDBOX_LINEAR_TEAM_KEY"), "sandbox team key; the team name must contain \"sandbox\" (default $KEI_SANDBOX_LINEAR_TEAM_KEY)")
+	teamKey := flag.String("team-key", "", "sandbox team key (required); the team name must contain \"sandbox\"")
 	apiURL := flag.String("api-url", "https://api.linear.app/graphql", "Linear GraphQL endpoint")
 	dryRun := flag.Bool("dry-run", false, "read and print the plan, write nothing")
+	resourcesOut := flag.String("resources-out", "", "also write the resources JSON to this file")
 	timeout := flag.Duration("timeout", 2*time.Minute, "overall timeout")
 	flag.Parse()
 
@@ -56,6 +58,10 @@ func main() {
 	rep := seedkit.NewReport(os.Stdout, *dryRun, apiKey)
 	client := newClient(*apiURL, apiKey, &http.Client{Timeout: 30 * time.Second})
 	if err := Seed(ctx, client, Options{TeamKey: *teamKey, DryRun: *dryRun}, rep); err != nil {
+		rep.Fail("seed linear", err)
+		os.Exit(1)
+	}
+	if err := seedkit.WriteResources(*resourcesOut, rep); err != nil {
 		rep.Fail("seed linear", err)
 		os.Exit(1)
 	}

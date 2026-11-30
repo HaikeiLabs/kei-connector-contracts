@@ -26,7 +26,8 @@ func TestReportRedactsSecrets(t *testing.T) {
 	var out strings.Builder
 	r := NewReport(&out, false, "s3cr3t-value")
 	r.Exists("issue", "title with s3cr3t-value inside")
-	r.Output("KEY", "s3cr3t-value")
+	r.Resource("KEY", "s3cr3t-value")
+	r.Summary("seed x")
 	if strings.Contains(out.String(), "s3cr3t-value") {
 		t.Fatalf("secret leaked into report:\n%s", out.String())
 	}
@@ -84,5 +85,23 @@ func TestClientReturns404WithoutErrorAndOtherFailuresAsError(t *testing.T) {
 	}
 	if _, err := c.Do(ctx, http.MethodGet, "/fail", nil, nil); err == nil || !strings.Contains(err.Error(), "500") {
 		t.Fatalf("500 not reported as error: %v", err)
+	}
+}
+
+func TestSummaryPrintsResourcesJSONAndPendingIsAComment(t *testing.T) {
+	var out strings.Builder
+	r := NewReport(&out, false, "tok")
+	r.Resource("KEI_SANDBOX_X_PATH", "dir/file name.md")
+	r.Pending("KEI_SANDBOX_X_RUN_ID", "no run yet")
+	r.Summary("seed x")
+	if !strings.Contains(out.String(), "# KEI_SANDBOX_X_RUN_ID not set: no run yet") {
+		t.Fatalf("pending value is not a comment note:\n%s", out.String())
+	}
+	got, err := ParseResources(out.String())
+	if err != nil {
+		t.Fatalf("ParseResources: %v\n%s", err, out.String())
+	}
+	if len(got) != 1 || got["KEI_SANDBOX_X_PATH"] != "dir/file name.md" {
+		t.Fatalf("resources = %v, want only the set value", got)
 	}
 }

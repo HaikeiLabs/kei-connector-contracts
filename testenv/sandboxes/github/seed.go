@@ -22,6 +22,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/HaikeiLabs/kei-connector-contracts/testenv/sandboxes/internal/seedkit"
 )
@@ -33,7 +34,10 @@ const (
 	TitlePrefix          = "[kei-sandbox] "
 	SeedLabel            = "kei-sandbox-seed"
 	SeedBranch           = "kei-sandbox/seed-pr"
-	WorkflowPath         = ".github/workflows/kei-sandbox.yaml"
+	WorkflowID           = "kei-sandbox.yaml"
+	WorkflowPath         = ".github/workflows/" + WorkflowID
+	SeedDirPath          = "sandbox"
+	SeedFilePath         = SeedDirPath + "/seed-one.md"
 	NullFieldsIssueTitle = TitlePrefix + "issue with null fields"
 	PullTitle            = TitlePrefix + "seed pull request"
 )
@@ -71,12 +75,14 @@ var datasetIssues = []issueSpec{
 
 // seedBranchFiles are committed one by one to SeedBranch: one commit each.
 var seedBranchFiles = []struct{ Path, Content string }{
-	{"sandbox/seed-one.md", "# kei sandbox seed\n\nFirst synthetic commit.\n"},
-	{"sandbox/seed-two.md", "# kei sandbox seed\n\nSecond synthetic commit.\n"},
+	{SeedFilePath, "# kei sandbox seed\n\nFirst synthetic commit.\n"},
+	{SeedDirPath + "/seed-two.md", "# kei sandbox seed\n\nSecond synthetic commit.\n"},
 }
 
 // workflowFile runs on every push to the sandbox repository, so the seed's
-// own commits produce workflow runs for github.actions.runs.list.
+// own commits produce workflow runs (and check runs on the commit). It is
+// committed to the default branch before the seed branch is cut, so the
+// branch carries it too.
 const workflowFile = `name: kei-sandbox
 on:
   push:
@@ -92,9 +98,11 @@ jobs:
 
 // Options selects the sandbox repository and the run mode.
 type Options struct {
-	Owner, Repo  string
-	DryRun       bool
-	SkipWorkflow bool // the seed token lacks the Workflows permission
+	Owner, Repo string
+	DryRun      bool
+	// RunWait is how long to wait for Actions to start a run on the seed
+	// branch head; 0 checks once.
+	RunWait time.Duration
 }
 
 func newClient(baseURL, token string, hc *http.Client) *seedkit.Client {
@@ -116,8 +124,9 @@ type seeder struct {
 	repo string // /repos/<owner>/<repo>
 }
 
-// Seed creates the missing parts of the dataset in the sandbox repository and
-// prints the resource identifiers drift reads (docs/sandboxes.md).
+// Seed fills in the missing parts of the dataset in the sandbox repository
+// (existing data is left alone) and prints the resources JSON drift reads
+// (docs/sandboxes.md).
 func Seed(ctx context.Context, c *seedkit.Client, o Options, r *seedkit.Report) error {
 	if o.Owner == "" || o.Repo == "" {
 		return fmt.Errorf("owner and repo are required")
@@ -145,10 +154,8 @@ func Seed(ctx context.Context, c *seedkit.Client, o Options, r *seedkit.Report) 
 	if err != nil {
 		return err
 	}
-	if !o.SkipWorkflow {
-		if err := s.ensureFile(ctx, repoInfo.DefaultBranch, WorkflowPath, workflowFile); err != nil {
-			return err
-		}
+	if err := s.ensureFile(ctx, repoInfo.DefaultBranch, WorkflowPath, workflowFile); err != nil {
+		return err
 	}
 	if err := s.ensureBranch(ctx, repoInfo.DefaultBranch); err != nil {
 		return err
@@ -162,14 +169,48 @@ func Seed(ctx context.Context, c *seedkit.Client, o Options, r *seedkit.Report) 
 	if err != nil {
 		return err
 	}
+	if err := s.ensureReview(ctx, pull); err != nil {
+		return err
+	}
+	head, _, err := s.refSHA(ctx, SeedBranch)
+	if err != nil {
+		return err
+	}
 
-	r.Output("KEI_SANDBOX_GITHUB_OWNER", o.Owner)
-	r.Output("KEI_SANDBOX_GITHUB_REPO", o.Repo)
-	r.Output("KEI_SANDBOX_GITHUB_ISSUE_NUMBER", nullIssue)
-	r.Output("KEI_SANDBOX_GITHUB_PULL_NUMBER", pull)
-	r.Output("KEI_SANDBOX_GITHUB_REF", "heads/"+SeedBranch)
+	r.Resource("KEI_SANDBOX_GITHUB_OWNER", o.Owner)
+	r.Resource("KEI_SANDBOX_GITHUB_REPO", o.Repo)
+	r.Resource("KEI_SANDBOX_GITHUB_BRANCH", SeedBranch)
+	r.Resource("KEI_SANDBOX_GITHUB_FILE_PATH", SeedFilePath)
+	r.Resource("KEI_SANDBOX_GITHUB_DIR_PATH", SeedDirPath)
+	r.Resource("KEI_SANDBOX_GITHUB_WORKFLOW_ID", WorkflowID)
+	resourceOrPending(r, "KEI_SANDBOX_GITHUB_ISSUE_NUMBER", nullIssue)
+	resourceOrPending(r, "KEI_SANDBOX_GITHUB_PULL_NUMBER", pull)
+	if head == "" {
+		r.Pending("KEI_SANDBOX_GITHUB_COMMIT_SHA", "the seed branch does not exist yet")
+		r.Pending("KEI_SANDBOX_GITHUB_RUN_ID", "the seed branch does not exist yet")
+	} else {
+		r.Resource("KEI_SANDBOX_GITHUB_COMMIT_SHA", head)
+		runID, err := s.waitForRun(ctx, head)
+		if err != nil {
+			return err
+		}
+		if runID == "" {
+			r.Pending("KEI_SANDBOX_GITHUB_RUN_ID", "no "+WorkflowID+" run on the seed branch head yet; "+
+				"start one (gh workflow run "+WorkflowID+" --ref "+SeedBranch+" on the sandbox repo) and re-run the seed")
+		} else {
+			r.Resource("KEI_SANDBOX_GITHUB_RUN_ID", runID)
+		}
+	}
 	r.Summary("seed github")
 	return nil
+}
+
+func resourceOrPending(r *seedkit.Report, name, value string) {
+	if value == pendingNumber {
+		r.Pending(name, "assigned on a real run")
+		return
+	}
+	r.Resource(name, value)
 }
 
 const pendingNumber = "<assigned on a real run>"
@@ -313,6 +354,64 @@ func (s *seeder) ensureFile(ctx context.Context, branch, path, content string) e
 		"branch":  branch,
 	}, nil)
 	return err
+}
+
+// ensureReview leaves one COMMENT review on the seed pull request when it has
+// none (drift's github.pulls.reviews.list needs one). COMMENT, because an
+// author cannot approve their own pull request.
+func (s *seeder) ensureReview(ctx context.Context, pull string) error {
+	name := "review on " + PullTitle
+	if pull == pendingNumber {
+		s.r.Create("review", name)
+		return nil
+	}
+	var reviews []struct {
+		ID int64 `json:"id"`
+	}
+	path := s.repo + "/pulls/" + pull + "/reviews"
+	if _, err := s.c.Do(ctx, http.MethodGet, path+"?per_page=1", nil, &reviews); err != nil {
+		return err
+	}
+	if len(reviews) > 0 {
+		s.r.Exists("review", name)
+		return nil
+	}
+	if !s.r.Create("review", name) {
+		return nil
+	}
+	_, err := s.c.Do(ctx, http.MethodPost, path, map[string]string{
+		"body":  TitlePrefix + "synthetic review comment",
+		"event": "COMMENT",
+	}, nil)
+	return err
+}
+
+// waitForRun returns the id of the newest seed workflow run on headSHA,
+// polling up to RunWait for Actions to start one; "" when there is none.
+func (s *seeder) waitForRun(ctx context.Context, headSHA string) (string, error) {
+	deadline := time.Now().Add(s.o.RunWait)
+	for {
+		var runs struct {
+			WorkflowRuns []struct {
+				ID int64 `json:"id"`
+			} `json:"workflow_runs"`
+		}
+		path := s.repo + "/actions/workflows/" + WorkflowID + "/runs?per_page=1&head_sha=" + url.QueryEscape(headSHA)
+		if _, err := s.c.Do(ctx, http.MethodGet, path, nil, &runs); err != nil {
+			return "", err
+		}
+		if len(runs.WorkflowRuns) > 0 {
+			return strconv.FormatInt(runs.WorkflowRuns[0].ID, 10), nil
+		}
+		if s.r.DryRun || !time.Now().Before(deadline) {
+			return "", nil
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(5 * time.Second):
+		}
+	}
 }
 
 // ensurePull opens the seed pull request when missing and returns its number.

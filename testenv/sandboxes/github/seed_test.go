@@ -44,6 +44,15 @@ type fakeGitHub struct {
 	refs   map[string]string            // "heads/<branch>" -> sha
 	files  map[string]map[string]string // branch -> path -> content
 	pulls  []fakePull
+	runs   []fakeRun
+	commit int
+	// noRuns simulates Actions not having started a run yet.
+	noRuns bool
+}
+
+type fakeRun struct {
+	ID      int64
+	HeadSHA string
 }
 
 type fakeIssue struct {
@@ -56,10 +65,11 @@ type fakeIssue struct {
 }
 
 type fakePull struct {
-	Number int
-	Title  string
-	Head   string
-	Base   string
+	Number  int
+	Title   string
+	Head    string
+	Base    string
+	Reviews []string
 }
 
 func newFakeGitHub() *fakeGitHub {
@@ -159,7 +169,12 @@ func (f *fakeGitHub) handler(t *testing.T) http.Handler {
 		decode(r, &in)
 		name := strings.TrimPrefix(in.Ref, "refs/")
 		f.refs[name] = in.Sha
-		f.files[strings.TrimPrefix(name, "heads/")] = map[string]string{}
+		// A new branch starts with the files of the commit it points at.
+		copied := map[string]string{}
+		for p, c := range f.files["main"] {
+			copied[p] = c
+		}
+		f.files[strings.TrimPrefix(name, "heads/")] = copied
 		writeJSON(w, 201, in)
 	})
 	mux.HandleFunc("GET "+repo+"/contents/{path...}", func(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +191,14 @@ func (f *fakeGitHub) handler(t *testing.T) http.Handler {
 			t.Errorf("contents PUT missing branch/message/content: %+v", in)
 		}
 		f.files[in.Branch][r.PathValue("path")] = in.Content
-		writeJSON(w, 201, map[string]any{})
+		f.commit++
+		sha := fmt.Sprintf("sha-%d", f.commit)
+		f.refs["heads/"+in.Branch] = sha
+		// A push to a branch that carries the workflow starts a run.
+		if _, ok := f.files[in.Branch][WorkflowPath]; ok && !f.noRuns {
+			f.runs = append(f.runs, fakeRun{ID: int64(9000 + len(f.runs)), HeadSHA: sha})
+		}
+		writeJSON(w, 201, map[string]any{"commit": map[string]string{"sha": sha}})
 	})
 	mux.HandleFunc("GET "+repo+"/pulls", func(w http.ResponseWriter, r *http.Request) {
 		head := r.URL.Query().Get("head")
@@ -187,6 +209,38 @@ func (f *fakeGitHub) handler(t *testing.T) http.Handler {
 			}
 		}
 		writeJSON(w, 200, out)
+	})
+	mux.HandleFunc("GET "+repo+"/pulls/{n}/reviews", func(w http.ResponseWriter, r *http.Request) {
+		p := f.pull(t, r.PathValue("n"))
+		out := []map[string]any{}
+		for i := range p.Reviews {
+			out = append(out, map[string]any{"id": i + 1})
+		}
+		writeJSON(w, 200, out)
+	})
+	mux.HandleFunc("POST "+repo+"/pulls/{n}/reviews", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Body, Event string }
+		decode(r, &in)
+		if in.Event != "COMMENT" {
+			t.Errorf("review event %q, want COMMENT (an author cannot approve their own PR)", in.Event)
+		}
+		p := f.pull(t, r.PathValue("n"))
+		p.Reviews = append(p.Reviews, in.Body)
+		writeJSON(w, 200, map[string]any{"id": len(p.Reviews)})
+	})
+	mux.HandleFunc("GET "+repo+"/actions/workflows/{wf}/runs", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("wf") != WorkflowID {
+			http.NotFound(w, r)
+			return
+		}
+		head := r.URL.Query().Get("head_sha")
+		out := []map[string]any{}
+		for i := len(f.runs) - 1; i >= 0; i-- {
+			if head == "" || f.runs[i].HeadSHA == head {
+				out = append(out, map[string]any{"id": f.runs[i].ID, "head_sha": f.runs[i].HeadSHA})
+			}
+		}
+		writeJSON(w, 200, map[string]any{"total_count": len(out), "workflow_runs": out})
 	})
 	mux.HandleFunc("POST "+repo+"/pulls", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Title, Head, Base, Body string }
@@ -208,6 +262,16 @@ func (f *fakeGitHub) handler(t *testing.T) http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+func (f *fakeGitHub) pull(t *testing.T, n string) *fakePull {
+	for i := range f.pulls {
+		if strconv.Itoa(f.pulls[i].Number) == n {
+			return &f.pulls[i]
+		}
+	}
+	t.Fatalf("no pull %s", n)
+	return nil
 }
 
 func runSeed(t *testing.T, f *fakeGitHub, o Options) (string, error) {
@@ -263,8 +327,10 @@ func TestSeedCreatesDatasetOnFreshRepo(t *testing.T) {
 	if _, ok := f.refs["heads/"+SeedBranch]; !ok {
 		t.Errorf("seed branch %q not created", SeedBranch)
 	}
-	if n := len(f.files[SeedBranch]); n != len(seedBranchFiles) {
-		t.Errorf("seed branch has %d files (commits), want %d", n, len(seedBranchFiles))
+	for _, sf := range seedBranchFiles {
+		if _, ok := f.files[SeedBranch][sf.Path]; !ok {
+			t.Errorf("seed branch lacks %s (one commit per file)", sf.Path)
+		}
 	}
 	if len(f.pulls) != 1 || f.pulls[0].Head != SeedBranch || f.pulls[0].Base != "main" {
 		t.Errorf("pulls = %+v, want one from %s into main", f.pulls, SeedBranch)
@@ -272,17 +338,41 @@ func TestSeedCreatesDatasetOnFreshRepo(t *testing.T) {
 	if _, ok := f.files["main"][WorkflowPath]; !ok {
 		t.Errorf("workflow %s not committed to main", WorkflowPath)
 	}
+	if len(f.pulls[0].Reviews) != 1 {
+		t.Errorf("seed PR has %d reviews, want 1", len(f.pulls[0].Reviews))
+	}
 
-	for _, want := range []string{
-		"KEI_SANDBOX_GITHUB_OWNER=" + testOwner,
-		"KEI_SANDBOX_GITHUB_REPO=" + testRepo,
-		fmt.Sprintf("KEI_SANDBOX_GITHUB_ISSUE_NUMBER=%d", null.Number),
-		fmt.Sprintf("KEI_SANDBOX_GITHUB_PULL_NUMBER=%d", f.pulls[0].Number),
-		"KEI_SANDBOX_GITHUB_REF=heads/" + SeedBranch,
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output missing %q:\n%s", want, out)
+	head := f.refs["heads/"+SeedBranch]
+	var run fakeRun
+	for _, r := range f.runs {
+		if r.HeadSHA == head {
+			run = r
 		}
+	}
+	if run.ID == 0 {
+		t.Fatalf("no workflow run on the seed branch head %s: runs %+v", head, f.runs)
+	}
+	if _, ok := f.files[SeedBranch][SeedFilePath]; !ok || !strings.HasPrefix(SeedFilePath, SeedDirPath+"/") {
+		t.Errorf("file %s (in dir %s) not on the seed branch", SeedFilePath, SeedDirPath)
+	}
+
+	want := map[string]string{
+		"KEI_SANDBOX_GITHUB_OWNER":        testOwner,
+		"KEI_SANDBOX_GITHUB_REPO":         testRepo,
+		"KEI_SANDBOX_GITHUB_BRANCH":       SeedBranch,
+		"KEI_SANDBOX_GITHUB_COMMIT_SHA":   head,
+		"KEI_SANDBOX_GITHUB_FILE_PATH":    SeedFilePath,
+		"KEI_SANDBOX_GITHUB_DIR_PATH":     SeedDirPath,
+		"KEI_SANDBOX_GITHUB_ISSUE_NUMBER": strconv.Itoa(null.Number),
+		"KEI_SANDBOX_GITHUB_PULL_NUMBER":  strconv.Itoa(f.pulls[0].Number),
+		"KEI_SANDBOX_GITHUB_WORKFLOW_ID":  WorkflowID,
+		"KEI_SANDBOX_GITHUB_RUN_ID":       strconv.FormatInt(run.ID, 10),
+	}
+	if got := mustResources(t, out); !equalMaps(got, want) {
+		t.Errorf("resources = %v\nwant %v\noutput:\n%s", got, want, out)
+	}
+	if strings.Contains(out, "KEI_SANDBOX_GITHUB_REF") {
+		t.Errorf("output still names the dropped KEI_SANDBOX_GITHUB_REF")
 	}
 	if strings.Contains(out, testToken) {
 		t.Errorf("token leaked into output")
@@ -306,8 +396,8 @@ func TestSeedIsIdempotent(t *testing.T) {
 	if len(f.issues) != issuesBefore {
 		t.Errorf("issues %d -> %d: re-run duplicated", issuesBefore, len(f.issues))
 	}
-	if !strings.Contains(out, "KEI_SANDBOX_GITHUB_PULL_NUMBER=") {
-		t.Errorf("re-run did not report existing resource ids:\n%s", out)
+	if got := mustResources(t, out); len(got) != 10 {
+		t.Errorf("re-run printed %d resources, want all 10:\n%s", len(got), out)
 	}
 }
 
@@ -330,16 +420,31 @@ func TestDryRunWritesNothing(t *testing.T) {
 	}
 }
 
-func TestSkipWorkflowLeavesWorkflowOut(t *testing.T) {
+func TestRunNotStartedYetIsPendingNotGuessed(t *testing.T) {
 	f := newFakeGitHub()
-	o := defaultOptions()
-	o.SkipWorkflow = true
-	if out, err := runSeed(t, f, o); err != nil {
+	f.noRuns = true
+	out, err := runSeed(t, f, defaultOptions())
+	if err != nil {
 		t.Fatalf("seed: %v\n%s", err, out)
 	}
-	if _, ok := f.files["main"][WorkflowPath]; ok {
-		t.Errorf("workflow committed despite SkipWorkflow")
+	if _, ok := mustResources(t, out)["KEI_SANDBOX_GITHUB_RUN_ID"]; ok {
+		t.Errorf("printed a RUN_ID although no run exists:\n%s", out)
 	}
+	if !strings.Contains(out, "# KEI_SANDBOX_GITHUB_RUN_ID") {
+		t.Errorf("missing pending note for RUN_ID:\n%s", out)
+	}
+}
+
+func equalMaps(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 func TestPaginatesIssueLookup(t *testing.T) {
@@ -383,5 +488,45 @@ func TestSendsSeedTokenAsBearerAuthorization(t *testing.T) {
 	Seed(context.Background(), newClient(srv.URL, "test-github-token", srv.Client()), defaultOptions(), seedkit.NewReport(&out, true))
 	if got != "Bearer test-github-token" {
 		t.Fatalf("Authorization = %q, want %q", got, "Bearer test-github-token")
+	}
+}
+
+func mustResources(t *testing.T, out string) map[string]string {
+	t.Helper()
+	m, err := seedkit.ParseResources(out)
+	if err != nil {
+		t.Fatalf("resources JSON: %v\n%s", err, out)
+	}
+	return m
+}
+
+func TestFillsMissingDataInExistingRepo(t *testing.T) {
+	f := newFakeGitHub()
+	// Earlier, partial data: the seed PR exists with one of its two files
+	// and no review; the label and one issue exist.
+	f.labels[SeedLabel] = true
+	f.issues = append(f.issues, fakeIssue{Number: 1, Title: NullFieldsIssueTitle, State: "open"})
+	f.files["main"][WorkflowPath] = workflowFile
+	f.refs["heads/"+SeedBranch] = "sha-old"
+	f.files[SeedBranch] = map[string]string{WorkflowPath: workflowFile, seedBranchFiles[0].Path: "x"}
+	f.pulls = append(f.pulls, fakePull{Number: 2, Title: PullTitle, Head: SeedBranch, Base: "main"})
+	f.issues = append(f.issues, fakeIssue{Number: 2, Title: PullTitle, State: "open", IsPR: true})
+
+	out, err := runSeed(t, f, defaultOptions())
+	if err != nil {
+		t.Fatalf("seed: %v\n%s", err, out)
+	}
+	if len(f.pulls) != 1 || len(f.pulls[0].Reviews) != 1 {
+		t.Errorf("pulls = %+v, want the existing PR with one added review", f.pulls)
+	}
+	if _, ok := f.files[SeedBranch][seedBranchFiles[1].Path]; !ok {
+		t.Errorf("missing seed file not added to the existing branch")
+	}
+	got := mustResources(t, out)
+	if got["KEI_SANDBOX_GITHUB_ISSUE_NUMBER"] != "1" || got["KEI_SANDBOX_GITHUB_PULL_NUMBER"] != "2" {
+		t.Errorf("resources did not reuse existing ids: %v", got)
+	}
+	if got["KEI_SANDBOX_GITHUB_COMMIT_SHA"] != f.refs["heads/"+SeedBranch] {
+		t.Errorf("COMMIT_SHA %q, want the branch head %q", got["KEI_SANDBOX_GITHUB_COMMIT_SHA"], f.refs["heads/"+SeedBranch])
 	}
 }

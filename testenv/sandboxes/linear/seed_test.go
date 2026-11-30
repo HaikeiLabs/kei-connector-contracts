@@ -206,13 +206,25 @@ func TestSeedCreatesDatasetInTeam(t *testing.T) {
 	if commented == nil || len(commented.LabelIDs) != 1 || commented.LabelIDs[0] != labelID {
 		t.Fatalf("commented issue = %+v, want label %s", commented, labelID)
 	}
-	for _, want := range []string{
-		"KEI_SANDBOX_LINEAR_TEAM_KEY=" + testTeamKey,
-		"KEI_SANDBOX_LINEAR_ISSUE_ID=" + commented.Identifier,
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output missing %q:\n%s", want, out)
+	if !strings.Contains(commented.Title, SearchTerm) {
+		t.Errorf("commented issue title %q lacks the search term %q", commented.Title, SearchTerm)
+	}
+	want := map[string]string{
+		"KEI_SANDBOX_LINEAR_TEAM_ID":     testTeamID,
+		"KEI_SANDBOX_LINEAR_ISSUE_ID":    commented.Identifier,
+		"KEI_SANDBOX_LINEAR_SEARCH_TERM": SearchTerm,
+	}
+	got := mustResources(t, out)
+	if len(got) != len(want) {
+		t.Errorf("resources = %v, want %v\n%s", got, want, out)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q", k, got[k], v)
 		}
+	}
+	if strings.Contains(out, "KEI_SANDBOX_LINEAR_TEAM_KEY") {
+		t.Errorf("output still names the dropped KEI_SANDBOX_LINEAR_TEAM_KEY")
 	}
 	if strings.Contains(out, testAPIKey) {
 		t.Errorf("API key leaked into output")
@@ -232,7 +244,7 @@ func TestSeedIsIdempotent(t *testing.T) {
 	if extra := f.mutations[before:]; len(extra) != 0 {
 		t.Errorf("second run ran mutations %v, want none", extra)
 	}
-	if !strings.Contains(out, "KEI_SANDBOX_LINEAR_ISSUE_ID=") {
+	if _, ok := mustResources(t, out)["KEI_SANDBOX_LINEAR_ISSUE_ID"]; !ok {
 		t.Errorf("re-run did not report the existing issue id:\n%s", out)
 	}
 }
@@ -308,4 +320,13 @@ func TestSendsAPIKeyAsBareAuthorization(t *testing.T) {
 	if got != "test-linear-key" {
 		t.Fatalf("Authorization = %q, want the bare key %q", got, "test-linear-key")
 	}
+}
+
+func mustResources(t *testing.T, out string) map[string]string {
+	t.Helper()
+	m, err := seedkit.ParseResources(out)
+	if err != nil {
+		t.Fatalf("resources JSON: %v\n%s", err, out)
+	}
+	return m
 }

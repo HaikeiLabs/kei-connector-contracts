@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 )
 
@@ -98,8 +99,9 @@ type Report struct {
 	DryRun                     bool
 	Existing, Created, Planned int
 
-	w       io.Writer
-	secrets []string
+	w         io.Writer
+	secrets   []string
+	resources map[string]string
 }
 
 // NewReport returns a report writing to w that redacts every non-empty secret.
@@ -140,10 +142,48 @@ func (r *Report) Create(kind, name string) bool {
 	return true
 }
 
-// Output prints a KEY=value line for a resource identifier the owner stores
-// as a repository secret (see docs/sandboxes.md).
-func (r *Report) Output(key, value string) {
-	r.printf("%s=%s", key, value)
+// ResourcesSecret is the AWS Secrets Manager secret whose JSON keys are the
+// seeded resource ids drift reads (docs/sandboxes.md).
+const ResourcesSecret = "kei/ci/connector-sandbox/resources"
+
+const resourcesMarker = "resources JSON for " + ResourcesSecret + ":"
+
+// Resource records a seeded resource id under its drift variable name. The
+// ids are printed as one JSON object by Summary.
+func (r *Report) Resource(name, value string) {
+	if r.resources == nil {
+		r.resources = map[string]string{}
+	}
+	r.resources[name] = value
+}
+
+// Pending prints a note for a resource whose value does not exist yet
+// (dry-run, or a workflow run Actions has not started). It is left out of
+// the JSON so a wrong value is never stored.
+func (r *Report) Pending(name, reason string) {
+	r.printf("# %s not set: %s", name, reason)
+}
+
+// Resources returns a copy of the recorded resource ids.
+func (r *Report) Resources() map[string]string {
+	out := make(map[string]string, len(r.resources))
+	for k, v := range r.resources {
+		out[k] = v
+	}
+	return out
+}
+
+// ParseResources extracts the resources JSON object Summary printed in out.
+func ParseResources(out string) (map[string]string, error) {
+	_, rest, ok := strings.Cut(out, resourcesMarker+"\n")
+	if !ok {
+		return nil, fmt.Errorf("no %q block in output", resourcesMarker)
+	}
+	var m map[string]string
+	if err := json.NewDecoder(strings.NewReader(rest)).Decode(&m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 // Fail prints a redacted error line.
@@ -151,11 +191,29 @@ func (r *Report) Fail(tool string, err error) {
 	r.printf("%s: error: %v", tool, err)
 }
 
-// Summary prints the final counts.
+// Summary prints the final counts and then the resources JSON object, the
+// last thing in the output.
 func (r *Report) Summary(tool string) {
 	if r.DryRun {
 		r.printf("%s: dry-run, %d exist, %d would be created, nothing written", tool, r.Existing, r.Planned)
-		return
+	} else {
+		r.printf("%s: %d exist, %d created", tool, r.Existing, r.Created)
 	}
-	r.printf("%s: %d exist, %d created", tool, r.Existing, r.Created)
+	r.printf("%s", resourcesMarker)
+	b, _ := json.MarshalIndent(r.Resources(), "", "  ")
+	r.printf("%s", b)
+}
+
+// WriteResources writes the report's resources JSON object to path (no-op
+// for an empty path), so the github and linear outputs can be merged with
+// jq -s add. The ids are not credentials; the file is still owner-only.
+func WriteResources(path string, r *Report) error {
+	if path == "" {
+		return nil
+	}
+	b, err := json.MarshalIndent(r.Resources(), "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(b, '\n'), 0o600)
 }

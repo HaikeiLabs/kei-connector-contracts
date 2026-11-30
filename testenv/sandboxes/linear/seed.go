@@ -25,12 +25,15 @@ import (
 )
 
 // The deterministic synthetic dataset. Titles are the idempotency key within
-// the sandbox team; a comment is keyed by its exact body on its issue. Every
-// title contains "kei-sandbox", the search term drift uses.
+// the sandbox team; a comment is keyed by its exact body on its issue.
+// SearchTerm is one plain word (no punctuation for the search tokenizer to
+// split) in the commented issue's title and description, for drift's
+// linear.issues.search.
 const (
 	TitlePrefix          = "[kei-sandbox] "
 	SeedLabel            = "kei-sandbox-seed"
-	CommentedIssueTitle  = TitlePrefix + "issue with label and comments"
+	SearchTerm           = "keiseedsearch"
+	CommentedIssueTitle  = TitlePrefix + SearchTerm + " issue with label and comments"
 	NullFieldsIssueTitle = TitlePrefix + "issue with null fields"
 )
 
@@ -45,7 +48,7 @@ type issueSpec struct {
 var datasetIssues = []issueSpec{
 	{
 		Title:       CommentedIssueTitle,
-		Description: new("Synthetic seed issue with a label, a priority and two comments."),
+		Description: new("Synthetic seed issue with a label, a priority and two comments. Search term: " + SearchTerm + "."),
 		Labelled:    true,
 		Priority:    2,
 		Comments: []string{
@@ -148,8 +151,9 @@ type existingIssue struct {
 
 const pendingID = "<assigned on a real run>"
 
-// Seed creates the missing parts of the dataset in the sandbox team and
-// prints the resource identifiers drift reads (docs/sandboxes.md).
+// Seed fills in the missing parts of the dataset in the sandbox team
+// (existing data is left alone) and prints the resources JSON drift reads
+// (docs/sandboxes.md).
 func Seed(ctx context.Context, g graphQL, o Options, r *seedkit.Report) error {
 	if o.TeamKey == "" {
 		return fmt.Errorf("team key is required")
@@ -183,8 +187,14 @@ func Seed(ctx context.Context, g graphQL, o Options, r *seedkit.Report) error {
 		}
 	}
 
-	r.Output("KEI_SANDBOX_LINEAR_TEAM_KEY", team.Key)
-	r.Output("KEI_SANDBOX_LINEAR_ISSUE_ID", issueID)
+	// TEAM_ID is the UUID, not the key: drift's linear.cycles.list filters on it.
+	r.Resource("KEI_SANDBOX_LINEAR_TEAM_ID", team.ID)
+	if issueID == pendingID {
+		r.Pending("KEI_SANDBOX_LINEAR_ISSUE_ID", "assigned on a real run")
+	} else {
+		r.Resource("KEI_SANDBOX_LINEAR_ISSUE_ID", issueID)
+	}
+	r.Resource("KEI_SANDBOX_LINEAR_SEARCH_TERM", SearchTerm)
 	r.Summary("seed linear")
 	return nil
 }
