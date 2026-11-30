@@ -1,27 +1,147 @@
 {
   "requests": [
     {
+      "op": "github.repos.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}"
+      }
+    },
+    {
+      "op": "github.repos.commits.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "sha": "${KEI_SANDBOX_GITHUB_BRANCH}",
+        "per_page": 5
+      }
+    },
+    {
+      "op": "github.repos.commits.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "ref": "${KEI_SANDBOX_GITHUB_COMMIT_SHA}"
+      }
+    },
+    {
+      "op": "github.repos.contents.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "path": "${KEI_SANDBOX_GITHUB_FILE_PATH}",
+        "ref": "${KEI_SANDBOX_GITHUB_BRANCH}"
+      }
+    },
+    {
+      "op": "github.repos.contents.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "path": "${KEI_SANDBOX_GITHUB_DIR_PATH}",
+        "ref": "${KEI_SANDBOX_GITHUB_BRANCH}"
+      }
+    },
+    {
+      "op": "github.git.refs.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "ref": "heads/${KEI_SANDBOX_GITHUB_BRANCH}"
+      }
+    },
+    {
+      "op": "github.git.commits.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "commit_sha": "${KEI_SANDBOX_GITHUB_COMMIT_SHA}"
+      }
+    },
+    {
       "op": "github.issues.list",
       "args": {
-        "owner": "HaikeiLabs",
-        "repository": "kei-connector-contracts",
-        "state": "open",
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "state": "all",
         "per_page": 5
+      }
+    },
+    {
+      "op": "github.issues.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "issue_number": "${KEI_SANDBOX_GITHUB_ISSUE_NUMBER}"
       }
     },
     {
       "op": "github.pulls.list",
       "args": {
-        "owner": "HaikeiLabs",
-        "repository": "kei-connector-contracts",
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "state": "all",
+        "per_page": 5
+      }
+    },
+    {
+      "op": "github.pulls.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "pull_number": "${KEI_SANDBOX_GITHUB_PULL_NUMBER}"
+      }
+    },
+    {
+      "op": "github.pulls.reviews.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "pull_number": "${KEI_SANDBOX_GITHUB_PULL_NUMBER}",
+        "per_page": 5
+      }
+    },
+    {
+      "op": "github.checks.runs.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "ref": "${KEI_SANDBOX_GITHUB_COMMIT_SHA}",
         "per_page": 5
       }
     },
     {
       "op": "github.actions.runs.list",
       "args": {
-        "owner": "HaikeiLabs",
-        "repository": "kei-connector-contracts",
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "per_page": 5
+      }
+    },
+    {
+      "op": "github.actions.workflows.runs.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "workflow_id": "${KEI_SANDBOX_GITHUB_WORKFLOW_ID}",
+        "per_page": 5
+      }
+    },
+    {
+      "op": "github.actions.runs.attempts.get",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "run_id": "${KEI_SANDBOX_GITHUB_RUN_ID}",
+        "attempt_number": 1
+      }
+    },
+    {
+      "op": "github.actions.runs.jobs.list",
+      "args": {
+        "owner": "${KEI_SANDBOX_GITHUB_OWNER}",
+        "repository": "${KEI_SANDBOX_GITHUB_REPO}",
+        "run_id": "${KEI_SANDBOX_GITHUB_RUN_ID}",
         "per_page": 5
       }
     }

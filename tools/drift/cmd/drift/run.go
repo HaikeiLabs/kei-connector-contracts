@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	contractspb "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/contracts/v1"
 )
@@ -40,6 +41,14 @@ type Options struct {
 	BaseURLs map[string]string
 	// Out receives the report lines.
 	Out io.Writer
+	// Require lists connector ids that must run: for these, a skip (no
+	// credentials, no request file, no adapter) is an error, and an id
+	// missing from the manifest is an error.
+	Require []string
+	// ReportDir, when set, receives one markdown file per failing op.
+	ReportDir string
+	// OpTimeout bounds each operation call (default 60s).
+	OpTimeout time.Duration
 }
 
 // envPrefix is the prefix of the sandbox credential variables:
@@ -95,21 +104,56 @@ type credential struct {
 	RawValues []string // every credential component, for redaction only
 }
 
-// collectCredentialValues gathers every KEI_SANDBOX_* environment value
-// (base-URL overrides excluded) so the reporter can redact them. Over- and
-// under-redaction both err on the side of never printing a credential.
-func collectCredentialValues(m manifest, env map[string]string) []string {
+// secretEnvNames returns the environment names of every secret setup field
+// in the manifest: KEI_SANDBOX_<CONNECTOR>_<FIELD>. Only these are
+// credentials; the other KEI_SANDBOX_* variables name sandbox resources
+// (owner, repo, team) and are neither redacted nor allowed as placeholders
+// for credentials.
+func secretEnvNames(m manifest) map[string]bool {
+	names := map[string]bool{}
+	for _, c := range m.Connectors {
+		for _, conn := range c.Connections {
+			for _, f := range conn.SetupFields {
+				if f.Secret {
+					names[envPrefix+envName(c.ID)+"_"+envName(f.Name)] = true
+				}
+			}
+		}
+	}
+	return names
+}
+
+// collectCredentialValues gathers the values of every secret credential
+// variable, plus any KEI_SANDBOX_* variable whose name looks like a
+// credential (_TOKEN, _KEY, _SECRET, _PASSWORD) as a safety net, so the
+// reporter can redact them. Resource values are not redacted: they are not
+// secret, and redacting short values such as an issue number would mangle
+// every line.
+func collectCredentialValues(secrets map[string]bool, env map[string]string) []string {
 	var vals []string
 	for k, v := range env {
-		if strings.HasPrefix(k, envPrefix) && !strings.HasSuffix(k, "_BASE_URL") {
+		if !strings.HasPrefix(k, envPrefix) || v == "" {
+			continue
+		}
+		if secrets[k] || credentialLike(k) {
 			vals = append(vals, v)
 		}
 	}
 	return vals
 }
 
+func credentialLike(name string) bool {
+	for _, suf := range []string{"_TOKEN", "_KEY", "_SECRET", "_PASSWORD"} {
+		if strings.HasSuffix(name, suf) {
+			return true
+		}
+	}
+	return false
+}
+
 // Run executes the drift check and returns the process exit code: 0 when
-// every run operation passed, 1 when any op drifted or errored.
+// every run operation passed, 1 when any op drifted or errored or a required
+// connector did not run.
 func Run(ctx context.Context, o Options) int {
 	raw, err := os.ReadFile(o.ManifestPath)
 	if err != nil {
@@ -121,23 +165,44 @@ func Run(ctx context.Context, o Options) int {
 		fmt.Fprintf(o.Out, "drift: cannot parse manifest: %v\n", err)
 		return 1
 	}
+	if o.OpTimeout <= 0 {
+		o.OpTimeout = 60 * time.Second
+	}
 
-	rep := &reporter{out: o.Out}
-	rep.creds = collectCredentialValues(m, o.Env)
+	secrets := secretEnvNames(m)
+	rep := &reporter{out: o.Out, required: map[string]bool{}}
+	rep.creds = collectCredentialValues(secrets, o.Env)
+	for _, id := range o.Require {
+		rep.required[id] = true
+	}
+
+	known := map[string]bool{}
 	for _, c := range m.Connectors {
+		known[c.ID] = true
 		if o.Only != "" && c.ID != o.Only {
 			continue
 		}
-		runConnector(ctx, o, c, rep)
+		rep.begin(c.ID)
+		runConnector(ctx, o, c, secrets, rep)
+		rep.summary(c.ID)
+	}
+	for _, id := range o.Require {
+		if !known[id] && (o.Only == "" || o.Only == id) {
+			rep.connErr(id, "required connector not in manifest")
+		}
 	}
 	fmt.Fprintf(o.Out, "drift: %d pass, %d drift, %d error, %d skip\n", rep.nPass, rep.nDrift, rep.nErrs, rep.nSkips)
+	if err := writeReports(o.ReportDir, rep.fails); err != nil {
+		fmt.Fprintf(o.Out, "drift: cannot write report: %v\n", err)
+		return 1
+	}
 	if rep.failed {
 		return 1
 	}
 	return 0
 }
 
-func runConnector(ctx context.Context, o Options, c manifestConnector, rep *reporter) {
+func runConnector(ctx context.Context, o Options, c manifestConnector, secrets map[string]bool, rep *reporter) {
 	// The request file names the safe READ operations for this connector.
 	raw, err := os.ReadFile(o.RequestsDir + "/" + c.ID + ".json")
 	if err != nil {
@@ -174,14 +239,17 @@ func runConnector(ctx context.Context, o Options, c manifestConnector, rep *repo
 	capture := &bodyCapture{base: http.DefaultTransport}
 	client := &http.Client{Transport: capture}
 	env := adapterEnv{
-		ctx:      ctx,
-		connID:   c.ID,
-		base:     base,
-		cred:     cred,
-		client:   client,
-		capture:  capture,
-		requests: rf.Requests,
-		rep:      rep,
+		ctx:       ctx,
+		connID:    c.ID,
+		base:      base,
+		cred:      cred,
+		client:    client,
+		capture:   capture,
+		requests:  rf.Requests,
+		rep:       rep,
+		env:       o.Env,
+		secrets:   secrets,
+		opTimeout: o.OpTimeout,
 	}
 	adapter(env)
 }
@@ -243,38 +311,97 @@ func kindEnum(kind string) contractspb.ConnectionKind {
 	}
 }
 
-// reporter writes one line per outcome and counts them. Every line goes
-// through redact so a credential value can never reach the output.
+// reporter writes one line per outcome and counts them, in total and per
+// connector. Every line goes through redact so a credential value can never
+// reach the output.
 type reporter struct {
 	out                          io.Writer
 	creds                        []string
+	required                     map[string]bool
 	nPass, nDrift, nErrs, nSkips int
 	failed                       bool
+	fails                        []failure
+
+	cur        counts
+	skipReason string
 }
+
+type counts struct{ pass, drift, errs, skips int }
 
 func (r *reporter) line(format string, a ...any) {
 	fmt.Fprintln(r.out, redact(fmt.Sprintf(format, a...), r.creds))
 }
 
+func (r *reporter) begin(conn string) {
+	r.cur = counts{}
+	r.skipReason = ""
+}
+
+// summary writes the per-connector line, so a run that skipped a connector
+// says so next to it instead of hiding it in the total.
+func (r *reporter) summary(conn string) {
+	c := r.cur
+	status := "ok"
+	switch {
+	case c.errs > 0:
+		status = "error"
+	case c.drift > 0:
+		status = "drift"
+	case c.pass == 0 && r.skipReason != "":
+		status = "skipped: " + r.skipReason
+	case c.pass == 0:
+		status = "skipped"
+	}
+	r.line("drift[%s]: %d pass, %d drift, %d error, %d skip (%s)", conn, c.pass, c.drift, c.errs, c.skips, status)
+}
+
 func (r *reporter) pass(conn, op string) {
 	r.nPass++
+	r.cur.pass++
 	r.line("PASS %s", op)
 }
 
-func (r *reporter) drift(conn, op string, err error) {
+func (r *reporter) drift(conn, op string, fs []finding) {
 	r.nDrift++
+	r.cur.drift++
 	r.failed = true
-	r.line("DRIFT %s: %v", op, err)
+	for _, f := range fs {
+		r.line("DRIFT %s: %s", op, f)
+	}
+	r.fails = append(r.fails, failure{Conn: conn, Op: op, Drift: fs})
 }
 
 func (r *reporter) err(conn, op string, err error) {
 	r.nErrs++
+	r.cur.errs++
 	r.failed = true
-	r.line("ERROR %s: %v", op, err)
+	msg := redact(err.Error(), r.creds)
+	r.line("ERROR %s: %s", op, msg)
+	r.fails = append(r.fails, failure{Conn: conn, Op: op, ErrorMsg: msg})
 }
 
+// connErr is a connector-level error, reported under <connector>.sandbox.
+func (r *reporter) connErr(conn, why string) {
+	r.nErrs++
+	r.cur.errs++
+	r.failed = true
+	msg := redact(why, r.creds)
+	r.line("ERROR %s: %s", conn, msg)
+	r.fails = append(r.fails, failure{Conn: conn, Op: conn + ".sandbox", ErrorMsg: msg})
+}
+
+// skip records a connector or op that did not run. For a required
+// connector it is an error instead: a check that skips must not look green.
 func (r *reporter) skip(conn, why string) {
+	if r.required[conn] {
+		r.connErr(conn, why+" (required)")
+		return
+	}
 	r.nSkips++
+	r.cur.skips++
+	if r.skipReason == "" {
+		r.skipReason = why
+	}
 	r.line("SKIP %s: %s", conn, why)
 }
 

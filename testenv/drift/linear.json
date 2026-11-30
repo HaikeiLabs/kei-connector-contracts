@@ -1,10 +1,35 @@
 {
   "requests": [
     {
+      "op": "linear.teams.get",
+      "args": {
+        "team_id": "${KEI_SANDBOX_LINEAR_TEAM_ID}"
+      }
+    },
+    {
+      "op": "linear.cycles.list",
+      "args": {
+        "team_id": "${KEI_SANDBOX_LINEAR_TEAM_ID}",
+        "first": 5
+      }
+    },
+    {
+      "op": "linear.projects.list",
+      "args": {
+        "first": 5
+      }
+    },
+    {
       "op": "linear.issues.search",
       "args": {
-        "term": "kei",
+        "term": "${KEI_SANDBOX_LINEAR_SEARCH_TERM}",
         "first": 5
+      }
+    },
+    {
+      "op": "linear.issues.get",
+      "args": {
+        "id": "${KEI_SANDBOX_LINEAR_ISSUE_ID}"
       }
     }
   ]

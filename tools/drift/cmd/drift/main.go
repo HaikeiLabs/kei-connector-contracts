@@ -24,10 +24,22 @@
 // reported as drift (the contracts moved ahead of the sandbox or vice versa)
 // and the process exits 1.
 //
+// Request args take ${KEI_SANDBOX_<CONNECTOR>_<FIELD>} placeholders for the
+// sandbox resources (owner, repo, team, issue numbers), so this public repo
+// names no org. A read op of a connector whose credentials are set but whose
+// resource variable is unset is an ERROR.
+//
 // Connectors without credentials, without a request file or without an
-// adapter are skipped, never errors. Credential values are never printed;
-// every output line is passed through a redaction pass over the credential
-// values as a safety net.
+// adapter are skipped, unless they are required (-require or
+// KEI_DRIFT_REQUIRE): then the skip is an ERROR, so a run that checked
+// nothing cannot look green. Each connector gets a summary line.
+//
+// With -report-dir, every failing op gets a markdown file <op>.md (field
+// path, provider JSON type, expected type; never a provider value) that the
+// workflow turns into one GitHub issue per op.
+//
+// Credential values are never printed; every output line is passed through
+// a redaction pass over the credential values as a safety net.
 package main
 
 import (
@@ -45,6 +57,8 @@ func main() {
 	only := flag.String("connector", "", "run only this connector id (default: all)")
 	baseURL := flag.String("base-url", "", "override a connector base URL as connector=URL")
 	timeout := flag.Duration("timeout", 60*time.Second, "per-operation timeout")
+	require := flag.String("require", "", "comma-separated connector ids that must run (default: $KEI_DRIFT_REQUIRE); a skip of one is an error")
+	reportDir := flag.String("report-dir", "", "write one markdown report <op>.md per failing op into this directory")
 	flag.Parse()
 
 	baseURLs := map[string]string{}
@@ -63,16 +77,16 @@ func main() {
 		env[k] = v
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
-	defer cancel()
-
-	code := Run(ctx, Options{
+	code := Run(context.Background(), Options{
 		ManifestPath: *manifest,
 		RequestsDir:  *requestsDir,
 		Only:         *only,
 		Env:          env,
 		BaseURLs:     baseURLs,
 		Out:          os.Stdout,
+		Require:      parseRequire(*require, env["KEI_DRIFT_REQUIRE"]),
+		ReportDir:    *reportDir,
+		OpTimeout:    *timeout,
 	})
 	os.Exit(code)
 }
