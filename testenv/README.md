@@ -141,3 +141,10 @@ podman compose down -v --remove-orphans
 
 To re-seed from scratch, run the teardown and then `podman compose up -d`
 again: the init scripts only run against empty volumes.
+
+## SaaS sandboxes
+
+`sandboxes/` is separate from this compose stack: idempotent seed tools that
+create a synthetic dataset in real provider sandboxes (GitHub, Linear) for the
+nightly drift check. Accounts, token scopes, secret names and seed commands
+are in [docs/sandboxes.md](../docs/sandboxes.md).
