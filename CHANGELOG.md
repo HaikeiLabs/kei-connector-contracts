@@ -1,0 +1,72 @@
+# Changelog
+
+Notable changes to kei-connector-contracts. Go (`gen/go`), Python
+(`haikeilabs-connector-contracts` on PyPI), TypeScript
+(`@haikeilabs/connector-contracts` on npm), Rust
+(`haikeilabs-connector-contracts`) and the connector manifest are released
+together under one version.
+
+## v0.22.0
+
+### Added
+
+- **Snowflake over the SQL API v2 in every runtime (#142, #144).** The
+  database connector's `snowflake_key_pair` connection now runs the generated
+  `database.query.run` in Go, Python and TypeScript, each implementing that
+  language's SQL connection interface:
+  - Go: `connection.NewSnowflakeSQL`;
+  - Python: `kei.connection.snowflake_connection`;
+  - TypeScript: `newSnowflakeSQL`.
+
+  How every runtime behaves:
+  - Each takes a token function: the harness mints the key-pair JWT from
+    the released key, and the private key never enters the contracts
+    runtime.
+  - Each sends `X-Snowflake-Authorization-Token-Type: KEYPAIR_JWT`, binds
+    parameters positionally, polls 202 statements, and reads result
+    partitions only until `max_rows` is exceeded.
+  - A non-2xx status maps to the language's provider error, with no body
+    and no token in it.
+  - An envelope the runtime cannot read is `connection.ErrDecode` in Go and
+    `SnowflakeDecodeError` in Python and TypeScript.
+  - Cells keep their precision: NUMBER(38) and any integer beyond 2^53 stay
+    strings, DATE and TIMESTAMP_* become RFC 3339 UTC with nanoseconds, and
+    special floats are strings.
+  - `fixtures/connection/snowflake.v1.json` holds the parity cases all
+    three replay.
+- **Fixed headers on connections (#143).** The new
+  `Connection.fixed_headers` (`FixedHeader {name, value}`) declares
+  constant, non-credential headers, and every runtime sends them on each
+  request. Go `NewHTTP`, Python `http_connection(..., fixed_headers=)`,
+  TypeScript `newHTTP(..., fixedHeaders)` and Rust `HttpConnection::new`
+  refuse credential, reserved, repeated, empty or control-character
+  headers. The generator checks the same rules (`invalid_fixed_header`).
+  Both Notion connections pin `Notion-Version: 2022-06-28`, without which
+  Notion refuses every request.
+- **Nightly drift for Snowflake (#142).** The drift tool gets a `database`
+  adapter that runs `database.query.run` against a Snowflake trial account,
+  reading `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR`. A connection that names an
+  `engine` scopes its env names by that engine. New files:
+  `testenv/drift/database.json` and the synthetic seed
+  `testenv/seed/snowflake.sql`; `docs/sandboxes.md#snowflake` documents
+  the setup.
+
+### Changed
+
+- **`snowflake_key_pair` setup fields (#142).** The connection now declares
+  one secret setup field, `key_pair`: a JSON document with `account`,
+  `user`, `role`, `warehouse`, `database` (optional) and `private_key`. It
+  replaces the six separate fields, and matches the shape the catalog
+  template and kei-cli already store. `scripts/manifest-diff.sh` reports no
+  operation-breaking change. A manifest consumer that read the old fields
+  must read `key_pair` instead.
+- **Stricter Snowflake numeric cells (#144).** The Go Snowflake connection
+  now checks integer and decimal cells with the same strict patterns as
+  Python and TypeScript, so a form such as `1/2` is drift.
+
+### Consumers
+
+- Agentware's runners can build `key_pair_jwt` / engine `snowflake`
+  connections on these runtimes. They move their pins to 0.22.0.
+- The catalog's manifest ingest maps the database connector's Snowflake
+  engine to its `snowflake` template.
