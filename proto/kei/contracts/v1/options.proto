@@ -146,6 +146,20 @@ message Connection {
   // For CONNECTION_KIND_HTTP_HEADER, the header that carries the credential
   // as is (for example X-Api-Key, or Authorization with no scheme).
   string header_name = 10;
+  // Constant headers every request on this connection carries, such as an
+  // API version pin. Never a credential: a fixed header must not be
+  // Authorization, Proxy-Authorization, Cookie, Host, Accept, Content-Type,
+  // Content-Length or the connection's credential header, and the generated
+  // connection rejects one that is.
+  repeated FixedHeader fixed_headers = 11;
+}
+
+// FixedHeader is one constant request header of a connection.
+message FixedHeader {
+  // An RFC 9110 header name.
+  string name = 1;
+  // A non-empty value with no control characters.
+  string value = 2;
 }
 
 // Connector declares a connector and its connection kinds, once per

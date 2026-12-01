@@ -50,6 +50,8 @@ type HTTP interface {
 //     header_name (DefaultHeaderName when it is empty);
 //   - CONNECTION_KIND_HTTP_BASIC: the credential is "user:password".
 //
+// Every request also carries conn's fixed headers (CheckFixedHeaders).
+//
 // baseURL must be an absolute http or https URL with no user info, query or
 // fragment. client is required: the connection makes no request except
 // through it.
@@ -92,7 +94,61 @@ func NewHTTP(baseURL string, conn *contracts.Connection, credential string, clie
 	default:
 		return nil, fmt.Errorf("connection: NewHTTP %q: kind %s is not an HTTP connection", conn.GetName(), conn.GetKind())
 	}
+	if err := CheckFixedHeaders(conn); err != nil {
+		return nil, fmt.Errorf("connection: NewHTTP %q: %w", conn.GetName(), err)
+	}
+	for _, f := range conn.GetFixedHeaders() {
+		h.fixed = append(h.fixed, [2]string{f.GetName(), f.GetValue()})
+	}
 	return h, nil
+}
+
+// reservedFixedHeaders are the headers a fixed header may not set: the
+// credential headers, and the headers the connection itself sets.
+var reservedFixedHeaders = map[string]bool{
+	"authorization":       true,
+	"proxy-authorization": true,
+	"cookie":              true,
+	"host":                true,
+	"accept":              true,
+	"content-type":        true,
+	"content-length":      true,
+}
+
+// CheckFixedHeaders reports whether conn's fixed headers are constant,
+// non-credential headers: each name an RFC 9110 token, not reserved, not
+// the connection's credential header and not repeated (case-insensitive),
+// and each value non-empty with no control character. The ops generator
+// runs the same check when it validates a connector.
+func CheckFixedHeaders(conn *contracts.Connection) error {
+	credentialHeader := ""
+	if conn.GetKind() == contracts.ConnectionKind_CONNECTION_KIND_HTTP_HEADER {
+		credentialHeader = conn.GetHeaderName()
+		if credentialHeader == "" {
+			credentialHeader = DefaultHeaderName
+		}
+	}
+	seen := map[string]bool{}
+	for _, f := range conn.GetFixedHeaders() {
+		name := f.GetName()
+		lower := strings.ToLower(name)
+		switch {
+		case !validHeaderName(name):
+			return fmt.Errorf("fixed header %q: invalid header name", name)
+		case reservedFixedHeaders[lower]:
+			return fmt.Errorf("fixed header %q: reserved header", name)
+		case credentialHeader != "" && lower == strings.ToLower(credentialHeader):
+			return fmt.Errorf("fixed header %q: the connection's credential header", name)
+		case seen[lower]:
+			return fmt.Errorf("fixed header %q: declared more than once", name)
+		case f.GetValue() == "":
+			return fmt.Errorf("fixed header %q: empty value", name)
+		case strings.ContainsFunc(f.GetValue(), func(r rune) bool { return r < 0x20 || r == 0x7f }):
+			return fmt.Errorf("fixed header %q: value has a control character", name)
+		}
+		seen[lower] = true
+	}
+	return nil
 }
 
 // validHeaderName reports whether name is an RFC 9110 token.
@@ -139,6 +195,9 @@ type httpConn struct {
 
 	header, value        string
 	basicUser, basicPass string
+	// fixed holds the connection's fixed headers (name, value), set before
+	// the credential.
+	fixed [][2]string
 }
 
 func (h *httpConn) String() string {
@@ -169,6 +228,9 @@ func (h *httpConn) Do(ctx context.Context, method, path string, query url.Values
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), rd)
 	if err != nil {
 		return 0, nil, nil, fmt.Errorf("connection: %s %s: %w", method, path, err)
+	}
+	for _, f := range h.fixed {
+		req.Header.Set(f[0], f[1])
 	}
 	req.Header.Set("Accept", "application/json")
 	if body != nil {

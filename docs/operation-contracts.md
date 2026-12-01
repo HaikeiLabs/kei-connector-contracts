@@ -122,7 +122,7 @@ config from the platform instead of from IDs and URLs in its own config:
 
 | Field | Meaning |
 | --- | --- |
-| `connection` | The name of the contract `Connection` this installation uses (for example `pat` or `user_oauth`), taken from the auth method the admin chose at connector setup. Snake case, at most 64 characters. The harness looks up `kind`, `header_name` and scopes on that contract `Connection`. |
+| `connection` | The name of the contract `Connection` this installation uses (for example `pat` or `user_oauth`), taken from the auth method the admin chose at connector setup. Snake case, at most 64 characters. The harness looks up `kind`, `header_name`, `fixed_headers` and scopes on that contract `Connection`. |
 | `base_url` | The provider origin resolved for this installation: the connection's fixed `base_url`, the connector default, or the setup field named by `base_url_field` (for example a self-hosted GitHub or an Atlassian site). An `https` URL with a host and no userinfo, query or fragment; link-local and unspecified addresses are refused. A path is allowed. |
 
 Both are omitted when the catalog does not set them, and a bundle without

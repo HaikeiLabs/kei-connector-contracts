@@ -25,6 +25,7 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connection"
 	contracts "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/contracts/v1"
 	"github.com/HaikeiLabs/kei-connector-contracts/tools/protoc-gen-kei/internal/model"
 )
@@ -55,6 +56,10 @@ const (
 	RuleMissingResultFields    = "missing_result_fields"
 	RuleUnsupportedResultField = "unsupported_result_field"
 	RuleResultFieldsOnRead     = "result_fields_on_read"
+	// A connection's fixed headers must be constant, non-credential headers
+	// (connection.CheckFixedHeaders): the generated connection would refuse
+	// to build one that is not.
+	RuleInvalidFixedHeader = "invalid_fixed_header"
 )
 
 func errorf(rule, subject, format string, args ...any) error {
@@ -73,6 +78,11 @@ func Check(set *model.Set) []error {
 		errs = append(errs, checkOp(op)...)
 	}
 	for _, c := range set.Connectors {
+		for _, conn := range c.Opt.GetConnections() {
+			if err := connection.CheckFixedHeaders(conn); err != nil {
+				errs = append(errs, errorf(RuleInvalidFixedHeader, c.ID+"."+conn.GetName(), "%v", err))
+			}
+		}
 		methods := map[string]string{}
 		for _, op := range c.Ops {
 			if prev, dup := methods[op.MethodName]; dup && prev != op.ID {

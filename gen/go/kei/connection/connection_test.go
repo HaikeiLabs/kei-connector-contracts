@@ -412,3 +412,65 @@ func TestOpClassString(t *testing.T) {
 func bearerConn() *contracts.Connection {
 	return &contracts.Connection{Name: "pat", Kind: contracts.ConnectionKind_CONNECTION_KIND_HTTP_BEARER}
 }
+
+// TestHTTPFixedHeaders: a connection's fixed headers (an API version pin,
+// for example) go on every request next to the credential.
+func TestHTTPFixedHeaders(t *testing.T) {
+	var got http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Clone()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	c := bearerConn()
+	c.FixedHeaders = []*contracts.FixedHeader{{Name: "Example-Version", Value: "2022-06-28"}}
+	conn, err := connection.NewHTTP(srv.URL, c, syntheticToken, srv.Client())
+	if err != nil {
+		t.Fatalf("NewHTTP: %v", err)
+	}
+	if _, _, _, err := conn.Do(context.Background(), http.MethodGet, "/x", nil, nil); err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	if v := got.Get("Example-Version"); v != "2022-06-28" {
+		t.Fatalf("Example-Version = %q", v)
+	}
+	if a := got.Get("Authorization"); a != "Bearer "+syntheticToken {
+		t.Fatalf("Authorization = %q", a)
+	}
+}
+
+// TestNewHTTP_RejectsFixedHeaders: a fixed header never carries or replaces
+// the credential or a header the connection itself sets.
+func TestNewHTTP_RejectsFixedHeaders(t *testing.T) {
+	cases := []struct {
+		name string
+		conn *contracts.Connection
+	}{
+		{"bad name", withFixed(bearerConn(), "X Bad:", "v")},
+		{"empty value", withFixed(bearerConn(), "Example-Version", "")},
+		{"newline in value", withFixed(bearerConn(), "Example-Version", "v\r\nX: y")},
+		{"authorization", withFixed(bearerConn(), "authorization", "v")},
+		{"proxy-authorization", withFixed(bearerConn(), "Proxy-Authorization", "v")},
+		{"cookie", withFixed(bearerConn(), "Cookie", "v")},
+		{"host", withFixed(bearerConn(), "Host", "v")},
+		{"accept", withFixed(bearerConn(), "Accept", "v")},
+		{"content-type", withFixed(bearerConn(), "Content-Type", "v")},
+		{"content-length", withFixed(bearerConn(), "Content-Length", "v")},
+		{"credential header", withFixed(&contracts.Connection{Name: "api_key", Kind: contracts.ConnectionKind_CONNECTION_KIND_HTTP_HEADER, HeaderName: "X-Service-Token"}, "x-service-token", "v")},
+		{"default credential header", withFixed(&contracts.Connection{Name: "api_key", Kind: contracts.ConnectionKind_CONNECTION_KIND_HTTP_HEADER}, "X-Api-Key", "v")},
+		{"duplicate", withFixed(withFixed(bearerConn(), "Example-Version", "a"), "example-version", "b")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := connection.NewHTTP("https://api.example.test", tc.conn, syntheticToken, http.DefaultClient); err == nil {
+				t.Fatalf("NewHTTP: want an error")
+			}
+		})
+	}
+}
+
+func withFixed(c *contracts.Connection, name, value string) *contracts.Connection {
+	c.FixedHeaders = append(c.FixedHeaders, &contracts.FixedHeader{Name: name, Value: value})
+	return c
+}

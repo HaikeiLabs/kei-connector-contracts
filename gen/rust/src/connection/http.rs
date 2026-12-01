@@ -63,6 +63,8 @@ pub struct HttpConnection {
     kind: ConnectionKind,
     header: Option<(HeaderName, String)>,
     basic: Option<(String, String)>,
+    /// The connection's fixed headers, set before the credential.
+    fixed: Vec<(HeaderName, HeaderValue)>,
 }
 
 impl HttpConnection {
@@ -105,6 +107,7 @@ impl HttpConnection {
             kind,
             header: None,
             basic: None,
+            fixed: Vec::new(),
         };
         match kind {
             ConnectionKind::HttpBearer => {
@@ -155,6 +158,15 @@ impl HttpConnection {
                 )))
             }
         }
+        check_fixed_headers(conn)
+            .map_err(|e| ConnectionError(format!("NewHTTP {:?}: {}", conn.name, e.0)))?;
+        for f in &conn.fixed_headers {
+            let name = HeaderName::from_bytes(f.name.as_bytes())
+                .map_err(|e| ConnectionError(format!("NewHTTP {:?}: {e}", conn.name)))?;
+            let value = HeaderValue::from_str(&f.value)
+                .map_err(|e| ConnectionError(format!("NewHTTP {:?}: {e}", conn.name)))?;
+            h.fixed.push((name, value));
+        }
         Ok(h)
     }
 
@@ -177,6 +189,9 @@ impl HttpConnection {
         let method = reqwest::Method::from_bytes(method.as_bytes())
             .map_err(|e| ConnectionError(format!("{method} {path}: {e}")))?;
         let mut req = self.client.request(method.clone(), target.clone());
+        for (name, value) in &self.fixed {
+            req = req.header(name.clone(), value.clone());
+        }
         req = req.header(ACCEPT, HeaderValue::from_static("application/json"));
         if let Some(b) = body {
             req = req
@@ -277,6 +292,66 @@ impl fmt::Debug for HttpConnection {
             .field("base", &self.base.as_str())
             .finish()
     }
+}
+
+/// Headers a fixed header may not set: the credential headers, and the
+/// headers the connection itself sets.
+const RESERVED_FIXED_HEADERS: [&str; 7] = [
+    "authorization",
+    "proxy-authorization",
+    "cookie",
+    "host",
+    "accept",
+    "content-type",
+    "content-length",
+];
+
+/// check_fixed_headers reports whether conn's fixed headers are constant,
+/// non-credential headers: each name an RFC 9110 token, not reserved, not
+/// the connection's credential header and not repeated (case-insensitive),
+/// and each value non-empty with no control character. Mirrors Go's
+/// CheckFixedHeaders.
+pub fn check_fixed_headers(conn: &Connection) -> Result<(), ConnectionError> {
+    let credential_header = if conn.kind == ConnectionKind::HttpHeader as i32 {
+        if conn.header_name.is_empty() {
+            DEFAULT_HEADER_NAME.to_ascii_lowercase()
+        } else {
+            conn.header_name.to_ascii_lowercase()
+        }
+    } else {
+        String::new()
+    };
+    let mut seen: Vec<String> = Vec::new();
+    for f in &conn.fixed_headers {
+        let lower = f.name.to_ascii_lowercase();
+        let reason = if !valid_header_name(&f.name) {
+            Some("invalid header name")
+        } else if RESERVED_FIXED_HEADERS.contains(&lower.as_str()) {
+            Some("reserved header")
+        } else if !credential_header.is_empty() && lower == credential_header {
+            Some("the connection's credential header")
+        } else if seen.contains(&lower) {
+            Some("declared more than once")
+        } else if f.value.is_empty() {
+            Some("empty value")
+        } else if f
+            .value
+            .chars()
+            .any(|c| (c as u32) < 0x20 || c as u32 == 0x7f)
+        {
+            Some("value has a control character")
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
+            return Err(ConnectionError(format!(
+                "fixed header {:?}: {reason}",
+                f.name
+            )));
+        }
+        seen.push(lower);
+    }
+    Ok(())
 }
 
 /// validHeaderName reports whether name is an RFC 9110 token.

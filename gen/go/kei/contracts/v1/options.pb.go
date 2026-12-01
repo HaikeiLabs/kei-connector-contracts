@@ -559,7 +559,13 @@ type Connection struct {
 	Engine string `protobuf:"bytes,9,opt,name=engine,proto3" json:"engine,omitempty"`
 	// For CONNECTION_KIND_HTTP_HEADER, the header that carries the credential
 	// as is (for example X-Api-Key, or Authorization with no scheme).
-	HeaderName    string `protobuf:"bytes,10,opt,name=header_name,json=headerName,proto3" json:"header_name,omitempty"`
+	HeaderName string `protobuf:"bytes,10,opt,name=header_name,json=headerName,proto3" json:"header_name,omitempty"`
+	// Constant headers every request on this connection carries, such as an
+	// API version pin. Never a credential: a fixed header must not be
+	// Authorization, Proxy-Authorization, Cookie, Host, Accept, Content-Type,
+	// Content-Length or the connection's credential header, and the generated
+	// connection rejects one that is.
+	FixedHeaders  []*FixedHeader `protobuf:"bytes,11,rep,name=fixed_headers,json=fixedHeaders,proto3" json:"fixed_headers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -664,6 +670,68 @@ func (x *Connection) GetHeaderName() string {
 	return ""
 }
 
+func (x *Connection) GetFixedHeaders() []*FixedHeader {
+	if x != nil {
+		return x.FixedHeaders
+	}
+	return nil
+}
+
+// FixedHeader is one constant request header of a connection.
+type FixedHeader struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An RFC 9110 header name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// A non-empty value with no control characters.
+	Value         string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FixedHeader) Reset() {
+	*x = FixedHeader{}
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FixedHeader) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FixedHeader) ProtoMessage() {}
+
+func (x *FixedHeader) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FixedHeader.ProtoReflect.Descriptor instead.
+func (*FixedHeader) Descriptor() ([]byte, []int) {
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *FixedHeader) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FixedHeader) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
 // Connector declares a connector and its connection kinds, once per
 // connector, as a file option on its connector.proto.
 type Connector struct {
@@ -679,7 +747,7 @@ type Connector struct {
 
 func (x *Connector) Reset() {
 	*x = Connector{}
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[2]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +759,7 @@ func (x *Connector) String() string {
 func (*Connector) ProtoMessage() {}
 
 func (x *Connector) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[2]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +772,7 @@ func (x *Connector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Connector.ProtoReflect.Descriptor instead.
 func (*Connector) Descriptor() ([]byte, []int) {
-	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{2}
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Connector) GetId() string {
@@ -740,7 +808,7 @@ type ErrorMapping struct {
 
 func (x *ErrorMapping) Reset() {
 	*x = ErrorMapping{}
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[3]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -752,7 +820,7 @@ func (x *ErrorMapping) String() string {
 func (*ErrorMapping) ProtoMessage() {}
 
 func (x *ErrorMapping) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[3]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -765,7 +833,7 @@ func (x *ErrorMapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorMapping.ProtoReflect.Descriptor instead.
 func (*ErrorMapping) Descriptor() ([]byte, []int) {
-	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{3}
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ErrorMapping) GetStatus() int32 {
@@ -808,7 +876,7 @@ type Param struct {
 
 func (x *Param) Reset() {
 	*x = Param{}
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[4]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +888,7 @@ func (x *Param) String() string {
 func (*Param) ProtoMessage() {}
 
 func (x *Param) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[4]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +901,7 @@ func (x *Param) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Param.ProtoReflect.Descriptor instead.
 func (*Param) Descriptor() ([]byte, []int) {
-	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{4}
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Param) GetIn() ParamIn {
@@ -873,7 +941,7 @@ type Semantics struct {
 
 func (x *Semantics) Reset() {
 	*x = Semantics{}
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[5]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -885,7 +953,7 @@ func (x *Semantics) String() string {
 func (*Semantics) ProtoMessage() {}
 
 func (x *Semantics) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[5]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -898,7 +966,7 @@ func (x *Semantics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Semantics.ProtoReflect.Descriptor instead.
 func (*Semantics) Descriptor() ([]byte, []int) {
-	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{5}
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Semantics) GetAction() SemanticAction {
@@ -979,7 +1047,7 @@ type Operation struct {
 
 func (x *Operation) Reset() {
 	*x = Operation{}
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[6]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -991,7 +1059,7 @@ func (x *Operation) String() string {
 func (*Operation) ProtoMessage() {}
 
 func (x *Operation) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_contracts_v1_options_proto_msgTypes[6]
+	mi := &file_kei_contracts_v1_options_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1004,7 +1072,7 @@ func (x *Operation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Operation.ProtoReflect.Descriptor instead.
 func (*Operation) Descriptor() ([]byte, []int) {
-	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{6}
+	return file_kei_contracts_v1_options_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Operation) GetId() string {
@@ -1202,7 +1270,7 @@ const file_kei_contracts_v1_options_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x18\n" +
 	"\apattern\x18\x03 \x01(\tR\apattern\x12\x16\n" +
-	"\x06secret\x18\x04 \x01(\bR\x06secret\"\x8f\x03\n" +
+	"\x06secret\x18\x04 \x01(\bR\x06secret\"\xd3\x03\n" +
 	"\n" +
 	"Connection\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x124\n" +
@@ -1217,7 +1285,11 @@ const file_kei_contracts_v1_options_proto_rawDesc = "" +
 	"\x06engine\x18\t \x01(\tR\x06engine\x12\x1f\n" +
 	"\vheader_name\x18\n" +
 	" \x01(\tR\n" +
-	"headerName\"v\n" +
+	"headerName\x12B\n" +
+	"\rfixed_headers\x18\v \x03(\v2\x1d.kei.contracts.v1.FixedHeaderR\ffixedHeaders\"7\n" +
+	"\vFixedHeader\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"v\n" +
 	"\tConnector\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bbase_url\x18\x02 \x01(\tR\abaseUrl\x12>\n" +
@@ -1323,7 +1395,7 @@ func file_kei_contracts_v1_options_proto_rawDescGZIP() []byte {
 }
 
 var file_kei_contracts_v1_options_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_kei_contracts_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_kei_contracts_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_kei_contracts_v1_options_proto_goTypes = []any{
 	(OperationClass)(0),                 // 0: kei.contracts.v1.OperationClass
 	(CredentialPlacement)(0),            // 1: kei.contracts.v1.CredentialPlacement
@@ -1334,38 +1406,40 @@ var file_kei_contracts_v1_options_proto_goTypes = []any{
 	(SemanticAction)(0),                 // 6: kei.contracts.v1.SemanticAction
 	(*SetupField)(nil),                  // 7: kei.contracts.v1.SetupField
 	(*Connection)(nil),                  // 8: kei.contracts.v1.Connection
-	(*Connector)(nil),                   // 9: kei.contracts.v1.Connector
-	(*ErrorMapping)(nil),                // 10: kei.contracts.v1.ErrorMapping
-	(*Param)(nil),                       // 11: kei.contracts.v1.Param
-	(*Semantics)(nil),                   // 12: kei.contracts.v1.Semantics
-	(*Operation)(nil),                   // 13: kei.contracts.v1.Operation
-	(*descriptorpb.MessageOptions)(nil), // 14: google.protobuf.MessageOptions
-	(*descriptorpb.FileOptions)(nil),    // 15: google.protobuf.FileOptions
-	(*descriptorpb.FieldOptions)(nil),   // 16: google.protobuf.FieldOptions
+	(*FixedHeader)(nil),                 // 9: kei.contracts.v1.FixedHeader
+	(*Connector)(nil),                   // 10: kei.contracts.v1.Connector
+	(*ErrorMapping)(nil),                // 11: kei.contracts.v1.ErrorMapping
+	(*Param)(nil),                       // 12: kei.contracts.v1.Param
+	(*Semantics)(nil),                   // 13: kei.contracts.v1.Semantics
+	(*Operation)(nil),                   // 14: kei.contracts.v1.Operation
+	(*descriptorpb.MessageOptions)(nil), // 15: google.protobuf.MessageOptions
+	(*descriptorpb.FileOptions)(nil),    // 16: google.protobuf.FileOptions
+	(*descriptorpb.FieldOptions)(nil),   // 17: google.protobuf.FieldOptions
 }
 var file_kei_contracts_v1_options_proto_depIdxs = []int32{
 	2,  // 0: kei.contracts.v1.Connection.kind:type_name -> kei.contracts.v1.ConnectionKind
 	3,  // 1: kei.contracts.v1.Connection.account_model:type_name -> kei.contracts.v1.AccountModel
 	7,  // 2: kei.contracts.v1.Connection.setup_fields:type_name -> kei.contracts.v1.SetupField
-	8,  // 3: kei.contracts.v1.Connector.connections:type_name -> kei.contracts.v1.Connection
-	4,  // 4: kei.contracts.v1.ErrorMapping.kind:type_name -> kei.contracts.v1.ErrorKind
-	5,  // 5: kei.contracts.v1.Param.in:type_name -> kei.contracts.v1.ParamIn
-	6,  // 6: kei.contracts.v1.Semantics.action:type_name -> kei.contracts.v1.SemanticAction
-	0,  // 7: kei.contracts.v1.Operation.class:type_name -> kei.contracts.v1.OperationClass
-	1,  // 8: kei.contracts.v1.Operation.credential_placement:type_name -> kei.contracts.v1.CredentialPlacement
-	10, // 9: kei.contracts.v1.Operation.errors:type_name -> kei.contracts.v1.ErrorMapping
-	12, // 10: kei.contracts.v1.Operation.semantics:type_name -> kei.contracts.v1.Semantics
-	14, // 11: kei.contracts.v1.operation:extendee -> google.protobuf.MessageOptions
-	15, // 12: kei.contracts.v1.connector:extendee -> google.protobuf.FileOptions
-	16, // 13: kei.contracts.v1.param:extendee -> google.protobuf.FieldOptions
-	13, // 14: kei.contracts.v1.operation:type_name -> kei.contracts.v1.Operation
-	9,  // 15: kei.contracts.v1.connector:type_name -> kei.contracts.v1.Connector
-	11, // 16: kei.contracts.v1.param:type_name -> kei.contracts.v1.Param
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	14, // [14:17] is the sub-list for extension type_name
-	11, // [11:14] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	9,  // 3: kei.contracts.v1.Connection.fixed_headers:type_name -> kei.contracts.v1.FixedHeader
+	8,  // 4: kei.contracts.v1.Connector.connections:type_name -> kei.contracts.v1.Connection
+	4,  // 5: kei.contracts.v1.ErrorMapping.kind:type_name -> kei.contracts.v1.ErrorKind
+	5,  // 6: kei.contracts.v1.Param.in:type_name -> kei.contracts.v1.ParamIn
+	6,  // 7: kei.contracts.v1.Semantics.action:type_name -> kei.contracts.v1.SemanticAction
+	0,  // 8: kei.contracts.v1.Operation.class:type_name -> kei.contracts.v1.OperationClass
+	1,  // 9: kei.contracts.v1.Operation.credential_placement:type_name -> kei.contracts.v1.CredentialPlacement
+	11, // 10: kei.contracts.v1.Operation.errors:type_name -> kei.contracts.v1.ErrorMapping
+	13, // 11: kei.contracts.v1.Operation.semantics:type_name -> kei.contracts.v1.Semantics
+	15, // 12: kei.contracts.v1.operation:extendee -> google.protobuf.MessageOptions
+	16, // 13: kei.contracts.v1.connector:extendee -> google.protobuf.FileOptions
+	17, // 14: kei.contracts.v1.param:extendee -> google.protobuf.FieldOptions
+	14, // 15: kei.contracts.v1.operation:type_name -> kei.contracts.v1.Operation
+	10, // 16: kei.contracts.v1.connector:type_name -> kei.contracts.v1.Connector
+	12, // 17: kei.contracts.v1.param:type_name -> kei.contracts.v1.Param
+	18, // [18:18] is the sub-list for method output_type
+	18, // [18:18] is the sub-list for method input_type
+	15, // [15:18] is the sub-list for extension type_name
+	12, // [12:15] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_kei_contracts_v1_options_proto_init() }
@@ -1379,7 +1453,7 @@ func file_kei_contracts_v1_options_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kei_contracts_v1_options_proto_rawDesc), len(file_kei_contracts_v1_options_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 3,
 			NumServices:   0,
 		},

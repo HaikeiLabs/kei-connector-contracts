@@ -43,3 +43,41 @@ it('does not include credentials or response bodies in errors', () => {
     expect(String(error)).toContain(String(status));
   }
 });
+
+describe('fixed headers', () => {
+  it('go on every request next to the credential', async () => {
+    let received: Record<string, string | string[] | undefined> = {};
+    const server = createServer((req, res) => { received = req.headers; res.statusCode = 204; res.end(); });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      const address = server.address() as { port: number };
+      await newHTTP(`http://127.0.0.1:${address.port}`, 'bearer', 'synthetic-token', undefined, { 'Example-Version': '2022-06-28' })
+        .do('GET', '/x', new URLSearchParams());
+      expect(received['example-version']).toBe('2022-06-28');
+      expect(received['authorization']).toBe('Bearer synthetic-token');
+    } finally {
+      server.close();
+    }
+  });
+  it('never carry or replace the credential or a connection header', () => {
+    const cases: [kind: 'bearer' | 'header', headerName: string | undefined, fixed: Record<string, string>][] = [
+      ['bearer', undefined, { 'X Bad:': 'v' }],
+      ['bearer', undefined, { 'Example-Version': '' }],
+      ['bearer', undefined, { 'Example-Version': 'v\r\nX: y' }],
+      ['bearer', undefined, { authorization: 'v' }],
+      ['bearer', undefined, { 'Proxy-Authorization': 'v' }],
+      ['bearer', undefined, { Cookie: 'v' }],
+      ['bearer', undefined, { Host: 'v' }],
+      ['bearer', undefined, { Accept: 'v' }],
+      ['bearer', undefined, { 'Content-Type': 'v' }],
+      ['bearer', undefined, { 'Content-Length': 'v' }],
+      ['header', 'X-Service-Token', { 'x-service-token': 'v' }],
+      ['header', undefined, { 'X-Api-Key': 'v' }],
+      ['bearer', undefined, { 'Example-Version': 'a', 'example-version': 'b' }],
+    ];
+    for (const [kind, headerName, fixed] of cases) {
+      expect(() => newHTTP('https://api.example.test', kind, 'synthetic-token', headerName, fixed)).toThrow();
+    }
+  });
+});
