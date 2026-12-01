@@ -239,3 +239,5 @@ export async function callSQL<Resp extends DescMessage>(conn: SQL, op: Op, req: 
   const cell = (v: unknown): JsonValue => typeof v === 'bigint' ? (v > 9007199254740992n || v < -9007199254740992n ? String(v) : Number(v)) : v instanceof Uint8Array ? new TextDecoder().decode(v) : v instanceof Date ? v.toISOString() : v as JsonValue;
   return fromJson(response, { columns: result.columns.map(c => ({ name: c.name, type: c.type.toLowerCase() })), rows: result.rows.map(row => row.map(cell)), truncated: result.truncated }, { ignoreUnknownFields: true });
 }
+
+export { DEFAULT_SNOWFLAKE_POLL_INTERVAL_MS, DEFAULT_SNOWFLAKE_STATEMENT_TIMEOUT_SECONDS, SnowflakeDecodeError, newSnowflakeSQL, type SnowflakeConfig } from './snowflake.js';

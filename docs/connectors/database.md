@@ -72,6 +72,27 @@ conn, err := connection.NewSnowflakeSQL(connection.SnowflakeConfig{
 resp, err := databaseops.New(conn).RunQuery(ctx, req)
 ```
 
+Python (`kei.connection.snowflake_connection`, over an `httpx.AsyncClient`)
+and TypeScript (`newSnowflakeSQL` in `kei/connection/index`) build the same
+connection for `DatabaseQueries`:
+
+```python
+conn = snowflake_connection(account_url, mint_jwt, httpx_client,
+                            role=kp["role"], warehouse=kp["warehouse"], database=kp["database"])
+resp = await DatabaseQueries(conn).run_query(req)
+```
+
+```ts
+const conn = newSnowflakeSQL({ baseURL: accountURL, token: mintJWT, role, warehouse, database });
+const resp = await new DatabaseQueries(conn).runQuery(req);
+```
+
+All three decode the same way: `fixtures/connection/snowflake.v1.json` holds
+the shared cases (cell decoding, bindings, envelope drift) that the Go,
+Python and TypeScript tests replay. An envelope a connection cannot read is
+`connection.ErrDecode` in Go, `SnowflakeDecodeError` in Python and
+TypeScript.
+
 The connection takes a token function, not the private key: minting stays
 in the harness (Agentware's `connectors/snowflake` helpers). Every request
 carries `X-Snowflake-Authorization-Token-Type: KEYPAIR_JWT`. It binds
