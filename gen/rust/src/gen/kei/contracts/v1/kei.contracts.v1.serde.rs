@@ -111,6 +111,9 @@ impl serde::Serialize for Connection {
         if !self.header_name.is_empty() {
             len += 1;
         }
+        if !self.fixed_headers.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("kei.contracts.v1.Connection", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -146,6 +149,9 @@ impl serde::Serialize for Connection {
         if !self.header_name.is_empty() {
             struct_ser.serialize_field("headerName", &self.header_name)?;
         }
+        if !self.fixed_headers.is_empty() {
+            struct_ser.serialize_field("fixedHeaders", &self.fixed_headers)?;
+        }
         struct_ser.end()
     }
 }
@@ -172,6 +178,8 @@ impl<'de> serde::Deserialize<'de> for Connection {
             "engine",
             "header_name",
             "headerName",
+            "fixed_headers",
+            "fixedHeaders",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -186,6 +194,7 @@ impl<'de> serde::Deserialize<'de> for Connection {
             Scopes,
             Engine,
             HeaderName,
+            FixedHeaders,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -218,6 +227,7 @@ impl<'de> serde::Deserialize<'de> for Connection {
                             "scopes" => Ok(GeneratedField::Scopes),
                             "engine" => Ok(GeneratedField::Engine),
                             "headerName" | "header_name" => Ok(GeneratedField::HeaderName),
+                            "fixedHeaders" | "fixed_headers" => Ok(GeneratedField::FixedHeaders),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -247,6 +257,7 @@ impl<'de> serde::Deserialize<'de> for Connection {
                 let mut scopes__ = None;
                 let mut engine__ = None;
                 let mut header_name__ = None;
+                let mut fixed_headers__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -309,6 +320,12 @@ impl<'de> serde::Deserialize<'de> for Connection {
                             }
                             header_name__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::FixedHeaders => {
+                            if fixed_headers__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("fixedHeaders"));
+                            }
+                            fixed_headers__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -325,6 +342,7 @@ impl<'de> serde::Deserialize<'de> for Connection {
                     scopes: scopes__.unwrap_or_default(),
                     engine: engine__.unwrap_or_default(),
                     header_name: header_name__.unwrap_or_default(),
+                    fixed_headers: fixed_headers__.unwrap_or_default(),
                 })
             }
         }
@@ -853,6 +871,118 @@ impl<'de> serde::Deserialize<'de> for ErrorMapping {
             }
         }
         deserializer.deserialize_struct("kei.contracts.v1.ErrorMapping", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for FixedHeader {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if !self.value.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("kei.contracts.v1.FixedHeader", len)?;
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if !self.value.is_empty() {
+            struct_ser.serialize_field("value", &self.value)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for FixedHeader {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "name",
+            "value",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Name,
+            Value,
+            __SkipField__,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "name" => Ok(GeneratedField::Name),
+                            "value" => Ok(GeneratedField::Value),
+                            _ => Ok(GeneratedField::__SkipField__),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = FixedHeader;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct kei.contracts.v1.FixedHeader")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<FixedHeader, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut name__ = None;
+                let mut value__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Value => {
+                            if value__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("value"));
+                            }
+                            value__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::__SkipField__ => {
+                            let _ = map_.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(FixedHeader {
+                    name: name__.unwrap_or_default(),
+                    value: value__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("kei.contracts.v1.FixedHeader", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for Operation {

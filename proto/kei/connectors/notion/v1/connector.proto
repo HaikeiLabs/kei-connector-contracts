@@ -25,10 +25,12 @@ option go_package = "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/co
 // Notion connector and its connection kinds. A user's own OAuth token or an
 // admin-configured integration token; both go on the wire as a bearer token.
 //
-// Every Notion API request also carries a fixed `Notion-Version` header
-// (e.g. "2022-06-28") pinning the API version. It is NOT a credential: it is
-// a constant header every caller sends and never carries a per-user or
-// per-connection secret, so it is not modeled as a connection or setup field.
+// Notion refuses a request without a `Notion-Version` header (400
+// missing_version), so both connections pin it as a fixed header. It is not
+// a credential: a constant every caller sends, never a per-user or
+// per-connection secret. The operations are modelled on 2022-06-28; moving
+// to 2025-09-03 replaces database queries with data sources and is a
+// contract change of its own (docs/connectors/notion.md).
 option (kei.contracts.v1.connector) = {
   id: "notion"
   base_url: "https://api.notion.com"
@@ -38,6 +40,7 @@ option (kei.contracts.v1.connector) = {
       kind: CONNECTION_KIND_HTTP_BEARER
       auth_method: "oauth"
       account_model: ACCOUNT_MODEL_PER_USER
+      fixed_headers: [{name: "Notion-Version" value: "2022-06-28"}]
     },
     {
       name: "integration_token"
@@ -45,6 +48,7 @@ option (kei.contracts.v1.connector) = {
       auth_method: "secret_ref"
       account_model: ACCOUNT_MODEL_SHARED
       setup_fields: [{name: "token" type: "string" pattern: "^\\S+$" secret: true}]
+      fixed_headers: [{name: "Notion-Version" value: "2022-06-28"}]
     }
   ]
 };

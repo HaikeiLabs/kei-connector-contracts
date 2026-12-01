@@ -124,7 +124,7 @@ class SetupField(_message.Message):
     def __init__(self, name: _Optional[str] = ..., type: _Optional[str] = ..., pattern: _Optional[str] = ..., secret: _Optional[bool] = ...) -> None: ...
 
 class Connection(_message.Message):
-    __slots__ = ("name", "kind", "auth_method", "account_model", "base_url", "base_url_field", "setup_fields", "scopes", "engine", "header_name")
+    __slots__ = ("name", "kind", "auth_method", "account_model", "base_url", "base_url_field", "setup_fields", "scopes", "engine", "header_name", "fixed_headers")
     NAME_FIELD_NUMBER: _ClassVar[int]
     KIND_FIELD_NUMBER: _ClassVar[int]
     AUTH_METHOD_FIELD_NUMBER: _ClassVar[int]
@@ -135,6 +135,7 @@ class Connection(_message.Message):
     SCOPES_FIELD_NUMBER: _ClassVar[int]
     ENGINE_FIELD_NUMBER: _ClassVar[int]
     HEADER_NAME_FIELD_NUMBER: _ClassVar[int]
+    FIXED_HEADERS_FIELD_NUMBER: _ClassVar[int]
     name: str
     kind: ConnectionKind
     auth_method: str
@@ -145,7 +146,16 @@ class Connection(_message.Message):
     scopes: _containers.RepeatedScalarFieldContainer[str]
     engine: str
     header_name: str
-    def __init__(self, name: _Optional[str] = ..., kind: _Optional[_Union[ConnectionKind, str]] = ..., auth_method: _Optional[str] = ..., account_model: _Optional[_Union[AccountModel, str]] = ..., base_url: _Optional[str] = ..., base_url_field: _Optional[str] = ..., setup_fields: _Optional[_Iterable[_Union[SetupField, _Mapping]]] = ..., scopes: _Optional[_Iterable[str]] = ..., engine: _Optional[str] = ..., header_name: _Optional[str] = ...) -> None: ...
+    fixed_headers: _containers.RepeatedCompositeFieldContainer[FixedHeader]
+    def __init__(self, name: _Optional[str] = ..., kind: _Optional[_Union[ConnectionKind, str]] = ..., auth_method: _Optional[str] = ..., account_model: _Optional[_Union[AccountModel, str]] = ..., base_url: _Optional[str] = ..., base_url_field: _Optional[str] = ..., setup_fields: _Optional[_Iterable[_Union[SetupField, _Mapping]]] = ..., scopes: _Optional[_Iterable[str]] = ..., engine: _Optional[str] = ..., header_name: _Optional[str] = ..., fixed_headers: _Optional[_Iterable[_Union[FixedHeader, _Mapping]]] = ...) -> None: ...
+
+class FixedHeader(_message.Message):
+    __slots__ = ("name", "value")
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    VALUE_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    value: str
+    def __init__(self, name: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
 
 class Connector(_message.Message):
     __slots__ = ("id", "base_url", "connections")

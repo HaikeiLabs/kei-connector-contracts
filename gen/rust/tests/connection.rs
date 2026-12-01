@@ -19,7 +19,7 @@
 use haikeilabs_connector_contracts::connection::{
     map_error, render_path, Class, HttpConnection, Op, Transport,
 };
-use haikeilabs_connector_contracts::kei::contracts::v1::{Connection, ConnectionKind};
+use haikeilabs_connector_contracts::kei::contracts::v1::{Connection, ConnectionKind, FixedHeader};
 use wiremock::matchers::{any, header};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -243,4 +243,114 @@ async fn no_credential_in_errors() {
         !shown.contains(SYNTHETIC_TOKEN),
         "credential leaked: {shown}"
     );
+}
+
+#[tokio::test]
+async fn connection_sends_fixed_headers() {
+    // A connection's fixed headers (an API version pin, for example) go on
+    // every request next to the credential.
+    let srv = MockServer::start().await;
+    Mock::given(header("Example-Version", "2022-06-28"))
+        .and(header("authorization", "Bearer tok_SECRET"))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&srv)
+        .await;
+    let conn = HttpConnection::new(
+        &srv.uri(),
+        &Connection {
+            name: "pat".to_string(),
+            kind: ConnectionKind::HttpBearer as i32,
+            fixed_headers: vec![fixed("Example-Version", "2022-06-28")],
+            ..Default::default()
+        },
+        SYNTHETIC_TOKEN,
+        reqwest::Client::new(),
+    )
+    .expect("HttpConnection::new");
+    let resp = conn
+        .do_request("GET", "/x", &[], None)
+        .await
+        .expect("do_request");
+    assert_eq!(resp.status, 204);
+    srv.verify().await;
+}
+
+#[test]
+fn connection_rejects_fixed_headers() {
+    // A fixed header never carries or replaces the credential or a header
+    // the connection itself sets.
+    let cases: Vec<(ConnectionKind, &str, Vec<FixedHeader>)> = vec![
+        (ConnectionKind::HttpBearer, "", vec![fixed("X Bad:", "v")]),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Example-Version", "")],
+        ),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Example-Version", "v\r\nX: y")],
+        ),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("authorization", "v")],
+        ),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Proxy-Authorization", "v")],
+        ),
+        (ConnectionKind::HttpBearer, "", vec![fixed("Cookie", "v")]),
+        (ConnectionKind::HttpBearer, "", vec![fixed("Host", "v")]),
+        (ConnectionKind::HttpBearer, "", vec![fixed("Accept", "v")]),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Content-Type", "v")],
+        ),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Content-Length", "v")],
+        ),
+        (
+            ConnectionKind::HttpHeader,
+            "X-Service-Token",
+            vec![fixed("x-service-token", "v")],
+        ),
+        (
+            ConnectionKind::HttpHeader,
+            "",
+            vec![fixed("X-Api-Key", "v")],
+        ),
+        (
+            ConnectionKind::HttpBearer,
+            "",
+            vec![fixed("Example-Version", "a"), fixed("example-version", "b")],
+        ),
+    ];
+    for (kind, header_name, fixed_headers) in cases {
+        let res = HttpConnection::new(
+            "https://api.example.test",
+            &Connection {
+                name: "pat".to_string(),
+                kind: kind as i32,
+                header_name: header_name.to_string(),
+                fixed_headers: fixed_headers.clone(),
+                ..Default::default()
+            },
+            SYNTHETIC_TOKEN,
+            reqwest::Client::new(),
+        );
+        assert!(res.is_err(), "accepted fixed headers {fixed_headers:?}");
+    }
+}
+
+fn fixed(name: &str, value: &str) -> FixedHeader {
+    FixedHeader {
+        name: name.to_string(),
+        value: value.to_string(),
+    }
 }

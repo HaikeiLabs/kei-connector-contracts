@@ -42,13 +42,17 @@ var File_kei_connectors_notion_v1_connector_proto protoreflect.FileDescriptor
 
 const file_kei_connectors_notion_v1_connector_proto_rawDesc = "" +
 	"\n" +
-	"(kei/connectors/notion/v1/connector.proto\x12\x18kei.connectors.notion.v1\x1a\x1ekei/contracts/v1/options.protoB\xd2\x01\x9a\x82\x19x\n" +
-	"\x06notion\x12\x16https://api.notion.com\x1a\x17\n" +
+	"(kei/connectors/notion/v1/connector.proto\x12\x18kei.connectors.notion.v1\x1a\x1ekei/contracts/v1/options.protoB\x8f\x02\x9a\x82\x19\xb4\x01\n" +
+	"\x06notion\x12\x16https://api.notion.com\x1a5\n" +
 	"\n" +
-	"user_oauth\x10\x01\x1a\x05oauth \x01\x1a=\n" +
+	"user_oauth\x10\x01\x1a\x05oauth \x01Z\x1c\n" +
+	"\x0eNotion-Version\x12\n" +
+	"2022-06-28\x1a[\n" +
 	"\x11integration_token\x10\x01\x1a\n" +
 	"secret_ref \x02:\x18\n" +
-	"\x05token\x12\x06string\x1a\x05^\\S+$ \x01ZTgithub.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/notion/v1;notionb\x06proto3"
+	"\x05token\x12\x06string\x1a\x05^\\S+$ \x01Z\x1c\n" +
+	"\x0eNotion-Version\x12\n" +
+	"2022-06-28ZTgithub.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/notion/v1;notionb\x06proto3"
 
 var file_kei_connectors_notion_v1_connector_proto_goTypes = []any{}
 var file_kei_connectors_notion_v1_connector_proto_depIdxs = []int32{

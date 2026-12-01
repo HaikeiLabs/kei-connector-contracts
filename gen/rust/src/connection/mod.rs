@@ -33,7 +33,8 @@ pub mod path;
 
 pub use error::{map_error, OperationError};
 pub use http::{
-    ConnectionError, DoResponse, HttpConnection, DEFAULT_HEADER_NAME, MAX_RESPONSE_BYTES,
+    check_fixed_headers, ConnectionError, DoResponse, HttpConnection, DEFAULT_HEADER_NAME,
+    MAX_RESPONSE_BYTES,
 };
 pub use path::{render_path, PathError};
 

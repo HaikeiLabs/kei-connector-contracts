@@ -79,6 +79,7 @@ func TestNewFieldNumbersAreStable(t *testing.T) {
 		kind  protoreflect.Kind
 	}{
 		{(&contracts.Connection{}).ProtoReflect().Descriptor(), "header_name", 10, protoreflect.StringKind},
+		{(&contracts.Connection{}).ProtoReflect().Descriptor(), "fixed_headers", 11, protoreflect.MessageKind},
 		{(&contracts.Operation{}).ProtoReflect().Descriptor(), "cursor_field", 18, protoreflect.StringKind},
 		{(&contracts.Operation{}).ProtoReflect().Descriptor(), "next_cursor_field", 19, protoreflect.StringKind},
 		{(&contracts.Param{}).ProtoReflect().Descriptor(), "multi_segment", 3, protoreflect.BoolKind},

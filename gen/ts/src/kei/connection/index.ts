@@ -72,19 +72,43 @@ export interface HTTPResponse { status: number; headers: Headers; body: string }
 export interface HTTP { do(method: string, path: string, query: URLSearchParams, body?: string): Promise<HTTPResponse> }
 export interface SQL { query(sql: string, args: JsonValue[], maxRows: bigint): Promise<{ columns: { name: string; type: string }[]; rows: unknown[][]; truncated: boolean }> }
 
-/** extraHeaders are sent on every request (for example Snowflake's X-Snowflake-Authorization-Token-Type); they never carry the credential. */
-export function newHTTP(baseURL: string, kind: 'bearer' | 'header' | 'basic', credential: string, headerName = 'X-Api-Key', extraHeaders: Record<string, string> = {}): HTTP {
+// Headers a fixed header may not set: the credential headers, and the
+// headers the connection itself sets.
+const reservedFixedHeaders = new Set(['authorization', 'proxy-authorization', 'cookie', 'host', 'accept', 'content-type', 'content-length']);
+
+// checkFixedHeaders throws unless fixedHeaders are constant, non-credential
+// headers: each name an RFC 9110 token, not reserved, not the connection's
+// credential header and not repeated (case-insensitive), and each value
+// non-empty with no control character. Mirrors Go's CheckFixedHeaders.
+export function checkFixedHeaders(fixedHeaders: Record<string, string>, credentialHeader = ''): void {
+  const seen = new Set<string>();
+  for (const [name, value] of Object.entries(fixedHeaders)) {
+    const lower = name.toLowerCase();
+    if (!/^[!#$%&'*+.^_`|~\w-]+$/.test(name)) throw new Error(`connection: fixed header ${JSON.stringify(name)}: invalid header name`);
+    if (reservedFixedHeaders.has(lower)) throw new Error(`connection: fixed header ${JSON.stringify(name)}: reserved header`);
+    if (credentialHeader && lower === credentialHeader.toLowerCase()) throw new Error(`connection: fixed header ${JSON.stringify(name)}: the connection's credential header`);
+    if (seen.has(lower)) throw new Error(`connection: fixed header ${JSON.stringify(name)}: declared more than once`);
+    if (value === '') throw new Error(`connection: fixed header ${JSON.stringify(name)}: empty value`);
+    if (/[\x00-\x1f\x7f]/.test(value)) throw new Error(`connection: fixed header ${JSON.stringify(name)}: value has a control character`);
+    seen.add(lower);
+  }
+}
+
+// newHTTP builds an HTTP connection for kind. Every request also carries
+// fixedHeaders, the connection's constant non-credential headers
+// (Connection.fixedHeaders, checked by checkFixedHeaders).
+export function newHTTP(baseURL: string, kind: 'bearer' | 'header' | 'basic', credential: string, headerName = 'X-Api-Key', fixedHeaders: Record<string, string> = {}): HTTP {
   const base = new URL(baseURL);
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) throw new Error('connection: invalid base URL');
   if (!credential || /[\r\n\0]/.test(credential)) throw new Error('connection: invalid credential');
   if (kind === 'basic' && (!credential.includes(':') || credential.startsWith(':'))) throw new Error('connection: invalid basic credential');
   if (kind === 'header' && !/^[!#$%&'*+.^_`|~\w-]+$/.test(headerName)) throw new Error('connection: invalid header name');
-  for (const [name, value] of Object.entries(extraHeaders)) if (!/^[!#$%&'*+.^_`|~\w-]+$/.test(name) || /[\r\n\0]/.test(value)) throw new Error('connection: invalid header');
+  checkFixedHeaders(fixedHeaders, kind === 'header' ? headerName : '');
   const authorization = kind === 'basic' ? `Basic ${btoa(credential)}` : kind === 'bearer' ? `Bearer ${credential}` : credential;
   return { async do(method, path, query, body) {
     if (!path.startsWith('/') || path.startsWith('//') || /[?#]/.test(path)) throw new Error('connection: invalid path');
-    const headers = new Headers({ Accept: 'application/json' });
-    for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
+    const headers = new Headers(fixedHeaders);
+    headers.set('Accept', 'application/json');
     headers.set(kind === 'header' ? headerName : 'Authorization', authorization);
     if (body !== undefined) headers.set('Content-Type', 'application/json');
     const target = base.pathname.replace(/\/$/, '') + path + (query.size ? `?${query}` : '');

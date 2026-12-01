@@ -41,6 +41,7 @@ func TestValidate_Rules(t *testing.T) {
 		validate.RuleMissingResultFields,
 		validate.RuleUnsupportedResultField,
 		validate.RuleResultFieldsOnRead,
+		validate.RuleInvalidFixedHeader,
 	}
 	for _, rule := range rules {
 		t.Run(rule, func(t *testing.T) {
