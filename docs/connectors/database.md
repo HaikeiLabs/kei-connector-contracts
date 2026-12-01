@@ -15,7 +15,7 @@ Source: [`connector.proto`](../../proto/kei/connectors/database/v1/connector.pro
 | Name | Kind | Auth method | Account model | Setup fields |
 | --- | --- | --- | --- | --- |
 | `dsn` | `CONNECTION_KIND_SQL_DSN` | `secret_ref` | `ACCOUNT_MODEL_SHARED` | `dsn` (string, secret) |
-| `snowflake_key_pair` | `CONNECTION_KIND_KEY_PAIR_JWT` | `service_principal_key` | `ACCOUNT_MODEL_SHARED` | `account` (string), `user` (string), `role` (string), `warehouse` (string), `database` (string), `private_key_pem` (string, secret) |
+| `snowflake_key_pair` | `CONNECTION_KIND_KEY_PAIR_JWT` | `service_principal_key` | `ACCOUNT_MODEL_SHARED` | `key_pair` (string, secret): a JSON document with `account`, `user`, `role`, `warehouse`, `database` (optional) and `private_key` (unencrypted PKCS#8 PEM) |
 
 ## Operations
 
@@ -52,6 +52,37 @@ Because cells are raw JSON values, follow the
 - An integer above 2^53 is a JSON string (`"9007199254740993"`).
 - A `NUMERIC`/`DECIMAL` is a JSON string
   (`"12345678901234567890.123456789012345678"`).
+
+## Snowflake (SQL API v2)
+
+The `snowflake_key_pair` connection does not open a SQL pool. In Go,
+`connection.NewSnowflakeSQL` builds a `connection.SQL` that runs each
+statement through the [Snowflake SQL API v2](https://docs.snowflake.com/en/developer-guide/sql-api/index),
+so the generated `databaseops.Queries.RunQuery` works unchanged:
+
+```go
+conn, err := connection.NewSnowflakeSQL(connection.SnowflakeConfig{
+	BaseURL:   "https://" + kp.Account + ".snowflakecomputing.com",
+	Token:     mintJWT, // the harness mints the key-pair JWT from the released key_pair
+	Role:      kp.Role,
+	Warehouse: kp.Warehouse,
+	Database:  kp.Database,
+	Client:    httpClient,
+})
+resp, err := databaseops.New(conn).RunQuery(ctx, req)
+```
+
+The connection takes a token function, not the private key: minting stays
+in the harness (Agentware's `connectors/snowflake` helpers). Every request
+carries `X-Snowflake-Authorization-Token-Type: KEYPAIR_JWT`. It binds
+parameters positionally (`?`), polls an asynchronous statement (HTTP 202),
+reads further result partitions only until `max_rows` is known to be
+exceeded, and maps a non-2xx status to a `*connection.Error` that carries no
+response body. Cells keep their precision: the SQL API returns every value
+as a string, a scale-0 `NUMBER` within ±2^53 becomes a number and anything
+larger or scaled stays a string; dates and timestamps become RFC 3339 UTC
+strings. A result envelope the connection cannot read wraps
+`connection.ErrDecode`, which the nightly drift check reports as drift.
 
 ## Unmarshal provider JSON
 
@@ -138,6 +169,11 @@ same three queries on each service — one with NULLs, one with a bigint above
 JSON shape and unmarshals it into the generated type. The contract modules
 gain no database driver, and the file only builds with the `testenv` build
 tag, so ordinary `go test` runs leave it out.
+
+Snowflake has no container: the nightly drift check runs
+`database.query.run` against a trial account (`testenv/drift/database.json`,
+seed `testenv/seed/snowflake.sql`, see
+[sandboxes.md](../sandboxes.md#snowflake)).
 
 The seed data (`testenv/seed/`) is synthetic: 101 accounts and 301 issues
 per database, including NULLs, unicode text and the id `9007199254740993`.

@@ -73,8 +73,11 @@ type manifestConnector struct {
 }
 
 type manifestConnect struct {
-	Name        string          `json:"name"`
-	Kind        string          `json:"kind"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	// Engine names the engine a connection reaches (snowflake for the
+	// database connector's key-pair connection); it scopes the env names.
+	Engine      string          `json:"engine"`
 	SetupFields []manifestField `json:"setup_fields"`
 }
 
@@ -99,7 +102,9 @@ type requestSpec struct {
 // empty: the manifest does not carry a header name, so connection.NewHTTP
 // applies its DefaultHeaderName.
 type credential struct {
-	Kind      contractspb.ConnectionKind
+	Kind contractspb.ConnectionKind
+	// Engine is the picked connection's engine (empty for most).
+	Engine    string
 	Value     string
 	RawValues []string // every credential component, for redaction only
 }
@@ -115,7 +120,7 @@ func secretEnvNames(m manifest) map[string]bool {
 		for _, conn := range c.Connections {
 			for _, f := range conn.SetupFields {
 				if f.Secret {
-					names[envPrefix+envName(c.ID)+"_"+envName(f.Name)] = true
+					names[credEnvName(c, conn, f)] = true
 				}
 			}
 		}
@@ -266,7 +271,7 @@ func pickCredential(c manifestConnector, env map[string]string) (credential, boo
 			if !f.Secret {
 				continue
 			}
-			v := env[envPrefix+envName(c.ID)+"_"+envName(f.Name)]
+			v := env[credEnvName(c, conn, f)]
 			if v == "" {
 				complete = false
 				break
@@ -282,16 +287,36 @@ func pickCredential(c manifestConnector, env map[string]string) (credential, boo
 			value = fields[0]
 		case "http_basic":
 			value = strings.Join(fields, ":")
+		case "key_pair_jwt":
+			// One secret document (the key pair); the adapter mints the JWT.
+			if len(fields) != 1 {
+				continue
+			}
+			value = fields[0]
 		default:
 			continue
 		}
 		return credential{
 			Kind:      kindEnum(conn.Kind),
+			Engine:    conn.Engine,
 			Value:     value,
 			RawValues: fields,
 		}, true
 	}
 	return credential{}, false
+}
+
+// credEnvName is the environment name of one secret setup field:
+// KEI_SANDBOX_<CONNECTOR>_<FIELD>, except that a connection naming an engine
+// uses the engine instead of the connector id. The database connector's
+// snowflake_key_pair connection therefore reads KEI_SANDBOX_SNOWFLAKE_KEY_PAIR,
+// not KEI_SANDBOX_DATABASE_KEY_PAIR.
+func credEnvName(c manifestConnector, conn manifestConnect, f manifestField) string {
+	scope := c.ID
+	if conn.Engine != "" {
+		scope = conn.Engine
+	}
+	return envPrefix + envName(scope) + "_" + envName(f.Name)
 }
 
 // envName maps an id or field name to its environment-variable form:
@@ -306,6 +331,8 @@ func kindEnum(kind string) contractspb.ConnectionKind {
 		return contractspb.ConnectionKind_CONNECTION_KIND_HTTP_HEADER
 	case "http_basic":
 		return contractspb.ConnectionKind_CONNECTION_KIND_HTTP_BASIC
+	case "key_pair_jwt":
+		return contractspb.ConnectionKind_CONNECTION_KIND_KEY_PAIR_JWT
 	default:
 		return contractspb.ConnectionKind_CONNECTION_KIND_HTTP_BEARER
 	}

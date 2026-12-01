@@ -40,8 +40,9 @@ type adapter func(env adapterEnv)
 // adapters maps a connector id to its adapter. Connectors without an adapter
 // are skipped, not failed: the nightly check grows adapter by adapter.
 var adapters = map[string]adapter{
-	"github": runGithub,
-	"linear": runLinear,
+	"database": runDatabase,
+	"github":   runGithub,
+	"linear":   runLinear,
 }
 
 // adapterEnv is everything one adapter needs to run its connector's
@@ -62,6 +63,11 @@ type adapterEnv struct {
 	opTimeout time.Duration
 	// graphql marks a connector whose ops answer a GraphQL envelope.
 	graphql bool
+	// sqlEnvelope marks a SQL connection over HTTP (Snowflake SQL API v2):
+	// the provider body is the API's result envelope, not the response
+	// message, so the connection's own envelope decoding is the drift
+	// check, and ErrDecode is drift.
+	sqlEnvelope bool
 }
 
 // newHTTPConn builds the authenticated connection the generated ops run on.
@@ -98,6 +104,19 @@ func (env adapterEnv) check(spec requestSpec, fn opFunc) {
 		defer cancel()
 	}
 	resp, callErr := fn(ctx, args)
+	if env.sqlEnvelope {
+		switch {
+		case errors.Is(callErr, connection.ErrDecode):
+			// The decode error names the column and the expected shape,
+			// never a cell value.
+			env.rep.drift(env.connID, op, []finding{{Path: "$", Provider: callErr.Error(), Expected: "Snowflake SQL API v2 result envelope"}})
+		case callErr != nil:
+			env.rep.err(env.connID, op, callErr)
+		default:
+			env.rep.pass(env.connID, op)
+		}
+		return
+	}
 	if callErr != nil && !errors.Is(callErr, connection.ErrDecode) {
 		env.rep.err(env.connID, op, callErr)
 		return
@@ -206,6 +225,8 @@ func linearOps(conn connection.HTTP) map[string]opFunc {
 func adapterOpIDs(connID string) map[string]bool {
 	var table map[string]opFunc
 	switch connID {
+	case "database":
+		table = databaseOps(nil)
 	case "github":
 		table = githubOps(nil)
 	case "linear":

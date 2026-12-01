@@ -20,7 +20,10 @@ For each connector in `manifest/connector-manifest.v1.json`:
    read op of a connector that has a request file has no request, so a new
    read op cannot slip out of the nightly set. Write ops are never called.
 2. **Credentials.** The first manifest connection whose secret setup fields
-   are all set as `KEI_SANDBOX_<CONNECTOR>_<FIELD>` is used.
+   are all set as `KEI_SANDBOX_<CONNECTOR>_<FIELD>` is used. A connection
+   that names an `engine` uses the engine instead of the connector id: the
+   `database` connector's `snowflake_key_pair` reads
+   `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR`.
 3. **Resource variables.** Request args name sandbox resources through
    `${KEI_SANDBOX_<CONNECTOR>_<FIELD>}` placeholders, so the repo hard-codes
    no org, repo or team. With credentials set, an unset resource variable is
@@ -28,7 +31,10 @@ For each connector in `manifest/connector-manifest.v1.json`:
 4. **Call and strict check.** The op runs through the generated Go ops. The
    captured body is normalized the way the generated decode does it (GraphQL
    `data` envelope unwrapped, a top-level JSON array wrapped into the
-   response's list field), then unmarshalled strictly.
+   response's list field), then unmarshalled strictly. Snowflake is the
+   exception: its body is the SQL API v2 result envelope, not the response
+   message, so the check is the connection's own envelope decoding, and a
+   `connection.ErrDecode` is reported as `DRIFT`.
 
 Outcomes, one line each:
 
@@ -75,6 +81,7 @@ through External Secrets:
 |---|---|
 | `kei/ci/connector-sandbox/github-read-token` | `KEI_SANDBOX_GITHUB_TOKEN` |
 | `kei/ci/connector-sandbox/linear-read-key` | `KEI_SANDBOX_LINEAR_API_KEY` |
+| `kei/ci/connector-sandbox/snowflake-key-pair` | `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR` |
 | `kei/ci/connector-sandbox/resources` | A JSON object whose keys are the resource variable names below |
 
 The owner creates the sandbox accounts on the Haikei test persona and
@@ -110,6 +117,17 @@ contract. Where the values come from is the runner's concern.
 | `KEI_SANDBOX_LINEAR_TEAM_ID` | resource | The sandbox team's id (the UUID, not the key: `linear.cycles.list` filters on the id) |
 | `KEI_SANDBOX_LINEAR_ISSUE_ID` | resource | An issue identifier or id in that team |
 | `KEI_SANDBOX_LINEAR_SEARCH_TERM` | resource | A word that matches at least one seeded issue |
+
+### Snowflake (database connector)
+
+| Variable | Kind | Value |
+|---|---|---|
+| `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR` | credential | The `key_pair` JSON document of the read-only drift service user: `account`, `user`, `role`, `warehouse`, `database` and `private_key` (unencrypted PKCS#8 PEM). The tool mints the key-pair JWT from it; neither the key nor the JWT is ever printed. |
+
+The request file needs no resource variables: the seeded table names are
+synthetic and fixed (`testenv/seed/snowflake.sql`). Drift runs the
+`database` connector over `snowflake_key_pair` only; the DSN engines are
+proven by the `Database testenv` job.
 
 Use synthetic seed data only. Payload values never reach the reports, but
 the sandbox content should still contain nothing real.
