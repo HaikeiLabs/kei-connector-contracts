@@ -78,6 +78,7 @@ def http_connection(
     credential: str,
     client: Any,
     header_name: str = "",
+    fixed_headers: "Mapping[str, str] | None" = None,
 ) -> HttpConnection:
     """Build an HTTP connection for kind:
 
@@ -85,6 +86,10 @@ def http_connection(
       - "header": the credential in header_name (DefaultHeaderName when it
         is empty);
       - "basic": the credential is "user:password".
+
+    Every request also carries fixed_headers, the connection's constant
+    non-credential headers (Connection.fixed_headers, checked as
+    check_fixed_headers does).
 
     base_url must be an absolute http or https URL with no user info, query
     or fragment. client is required: the connection makes no request except
@@ -112,7 +117,50 @@ def http_connection(
         headers = {"authorization": "Basic " + token}
     else:
         raise ValueError(f"connection: http_connection: kind {kind!r} is not an HTTP connection")
-    return _HttpxConnection(base, headers, client)
+    credential_header = (header_name or DEFAULT_HEADER_NAME) if kind == ConnectionKind.HEADER else ""
+    fixed = dict(fixed_headers or {})
+    check_fixed_headers(fixed, credential_header)
+    merged = {name.lower(): value for name, value in fixed.items()}
+    merged.update(headers)
+    return _HttpxConnection(base, merged, client)
+
+
+# Headers a fixed header may not set: the credential headers, and the
+# headers the connection itself sets.
+_RESERVED_FIXED_HEADERS = frozenset(
+    {
+        "authorization",
+        "proxy-authorization",
+        "cookie",
+        "host",
+        "accept",
+        "content-type",
+        "content-length",
+    }
+)
+
+
+def check_fixed_headers(fixed_headers: Mapping[str, str], credential_header: str = "") -> None:
+    """Raise ValueError unless fixed_headers are constant, non-credential
+    headers: each name an RFC 9110 token, not reserved, not the connection's
+    credential header and not repeated (case-insensitive), and each value
+    non-empty with no control character. Mirrors Go's CheckFixedHeaders."""
+    seen: set[str] = set()
+    for name, value in fixed_headers.items():
+        lower = name.lower()
+        if not _VALID_HEADER_NAME.fullmatch(name):
+            raise ValueError(f"connection: fixed header {name!r}: invalid header name")
+        if lower in _RESERVED_FIXED_HEADERS:
+            raise ValueError(f"connection: fixed header {name!r}: reserved header")
+        if credential_header and lower == credential_header.lower():
+            raise ValueError(f"connection: fixed header {name!r}: the connection's credential header")
+        if lower in seen:
+            raise ValueError(f"connection: fixed header {name!r}: declared more than once")
+        if value == "":
+            raise ValueError(f"connection: fixed header {name!r}: empty value")
+        if any(ord(c) < 0x20 or ord(c) == 0x7F for c in value):
+            raise ValueError(f"connection: fixed header {name!r}: value has a control character")
+        seen.add(lower)
 
 
 def _parse_base(raw: str):

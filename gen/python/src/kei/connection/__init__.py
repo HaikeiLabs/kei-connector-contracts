@@ -17,6 +17,7 @@ from .http import (
     HttpConnection,
     TransportError,
     call_http,
+    check_fixed_headers,
     http_connection,
 )
 from .path import render_path
@@ -44,6 +45,7 @@ __all__ = [
     "SqlConnection",
     "TransportError",
     "call_http",
+    "check_fixed_headers",
     "call_sql",
     "http_connection",
     "map_error",

@@ -48,6 +48,23 @@ pub struct Connection {
     /// as is (for example X-Api-Key, or Authorization with no scheme).
     #[prost(string, tag="10")]
     pub header_name: ::prost::alloc::string::String,
+    /// Constant headers every request on this connection carries, such as an
+    /// API version pin. Never a credential: a fixed header must not be
+    /// Authorization, Proxy-Authorization, Cookie, Host, Accept, Content-Type,
+    /// Content-Length or the connection's credential header, and the generated
+    /// connection rejects one that is.
+    #[prost(message, repeated, tag="11")]
+    pub fixed_headers: ::prost::alloc::vec::Vec<FixedHeader>,
+}
+/// FixedHeader is one constant request header of a connection.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FixedHeader {
+    /// An RFC 9110 header name.
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// A non-empty value with no control characters.
+    #[prost(string, tag="2")]
+    pub value: ::prost::alloc::string::String,
 }
 /// Connector declares a connector and its connection kinds, once per
 /// connector, as a file option on its connector.proto.

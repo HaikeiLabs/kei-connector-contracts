@@ -27,6 +27,11 @@ Connector pages list their connections and operations:
    optional `base_url` or `base_url_field`, `setup_fields` and `scopes`.
    Setup fields have `name`, `type`, optional `pattern` and `secret`.
    `engine` limits SQL DSNs; `header_name` names a custom credential header.
+   `fixed_headers` lists constant non-credential headers every request
+   carries, such as an API version pin (Notion's `Notion-Version`). The
+   generator and every runtime refuse a fixed header that is `Authorization`,
+   `Proxy-Authorization`, `Cookie`, `Host`, `Accept`, `Content-Type`,
+   `Content-Length` or the credential header, or that repeats a name.
    Describe secrets, never put their values in proto.
 3. Attach the `operation` option to the request. This example is copied from `proto/kei/connectors/github/v1/issues.proto`:
 
