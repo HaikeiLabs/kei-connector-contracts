@@ -28,6 +28,7 @@ import (
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connection"
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/github/v1/githubops"
 	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/linear/v1/linearops"
+	"github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/connectors/notion/v1/notionops"
 	contractspb "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/contracts/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -43,6 +44,7 @@ var adapters = map[string]adapter{
 	"database": runDatabase,
 	"github":   runGithub,
 	"linear":   runLinear,
+	"notion":   runNotion,
 }
 
 // adapterEnv is everything one adapter needs to run its connector's
@@ -70,11 +72,23 @@ type adapterEnv struct {
 	sqlEnvelope bool
 }
 
-// newHTTPConn builds the authenticated connection the generated ops run on.
+// newHTTPConn builds the authenticated connection the generated ops run on,
+// from the contract connection the credential belongs to, so its header
+// name and fixed headers (an API version pin) go out as a harness's would.
+// A connection the generated registry does not know falls back to the
+// manifest kind alone.
 func newHTTPConn(env adapterEnv) (connection.HTTP, error) {
 	connProto := &contractspb.Connection{
-		Name: env.connID,
+		Name: env.cred.Connection,
 		Kind: env.cred.Kind,
+	}
+	if c, ok := contractspb.LookupConnector(env.connID); ok {
+		for _, conn := range c.GetConnections() {
+			if conn.GetName() == env.cred.Connection {
+				connProto = conn
+				break
+			}
+		}
 	}
 	return connection.NewHTTP(env.base, connProto, env.cred.Value, env.client)
 }
@@ -220,6 +234,16 @@ func linearOps(conn connection.HTTP) map[string]opFunc {
 	}
 }
 
+// notionOps maps every notion READ operation id to its generated call.
+func notionOps(conn connection.HTTP) map[string]opFunc {
+	q := notionops.New(conn)
+	return map[string]opFunc{
+		"notion.databases.query": opOf(q.QueryDatabase),
+		"notion.pages.get":       opOf(q.GetPage),
+		"notion.search":          opOf(q.Search),
+	}
+}
+
 // adapterOpIDs returns the op ids a connector's adapter can run. The tables
 // are built over a nil connection: only their keys are read.
 func adapterOpIDs(connID string) map[string]bool {
@@ -231,6 +255,8 @@ func adapterOpIDs(connID string) map[string]bool {
 		table = githubOps(nil)
 	case "linear":
 		table = linearOps(nil)
+	case "notion":
+		table = notionOps(nil)
 	}
 	ids := map[string]bool{}
 	for id := range table {
@@ -268,6 +294,15 @@ func runLinear(env adapterEnv) {
 	}
 	env.graphql = true
 	runOps(env, linearOps(conn))
+}
+
+func runNotion(env adapterEnv) {
+	conn, err := newHTTPConn(env)
+	if err != nil {
+		env.rep.err(env.connID, env.connID+".connect", err)
+		return
+	}
+	runOps(env, notionOps(conn))
 }
 
 // bodyCapture records the last response body that flowed through the

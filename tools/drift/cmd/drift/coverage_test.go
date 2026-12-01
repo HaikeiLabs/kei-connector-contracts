@@ -101,6 +101,7 @@ var identifyingArgs = map[string]bool{
 	"owner": true, "repository": true, "issue_number": true, "pull_number": true,
 	"run_id": true, "workflow_id": true, "ref": true, "commit_sha": true,
 	"sha": true, "path": true, "team_id": true, "id": true, "term": true,
+	"page_id": true, "database_id": true, "query": true,
 }
 
 func TestRequestFilesUsePlaceholders(t *testing.T) {
