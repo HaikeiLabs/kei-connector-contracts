@@ -72,16 +72,19 @@ export interface HTTPResponse { status: number; headers: Headers; body: string }
 export interface HTTP { do(method: string, path: string, query: URLSearchParams, body?: string): Promise<HTTPResponse> }
 export interface SQL { query(sql: string, args: JsonValue[], maxRows: bigint): Promise<{ columns: { name: string; type: string }[]; rows: unknown[][]; truncated: boolean }> }
 
-export function newHTTP(baseURL: string, kind: 'bearer' | 'header' | 'basic', credential: string, headerName = 'X-Api-Key'): HTTP {
+/** extraHeaders are sent on every request (for example Snowflake's X-Snowflake-Authorization-Token-Type); they never carry the credential. */
+export function newHTTP(baseURL: string, kind: 'bearer' | 'header' | 'basic', credential: string, headerName = 'X-Api-Key', extraHeaders: Record<string, string> = {}): HTTP {
   const base = new URL(baseURL);
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) throw new Error('connection: invalid base URL');
   if (!credential || /[\r\n\0]/.test(credential)) throw new Error('connection: invalid credential');
   if (kind === 'basic' && (!credential.includes(':') || credential.startsWith(':'))) throw new Error('connection: invalid basic credential');
   if (kind === 'header' && !/^[!#$%&'*+.^_`|~\w-]+$/.test(headerName)) throw new Error('connection: invalid header name');
+  for (const [name, value] of Object.entries(extraHeaders)) if (!/^[!#$%&'*+.^_`|~\w-]+$/.test(name) || /[\r\n\0]/.test(value)) throw new Error('connection: invalid header');
   const authorization = kind === 'basic' ? `Basic ${btoa(credential)}` : kind === 'bearer' ? `Bearer ${credential}` : credential;
   return { async do(method, path, query, body) {
     if (!path.startsWith('/') || path.startsWith('//') || /[?#]/.test(path)) throw new Error('connection: invalid path');
     const headers = new Headers({ Accept: 'application/json' });
+    for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
     headers.set(kind === 'header' ? headerName : 'Authorization', authorization);
     if (body !== undefined) headers.set('Content-Type', 'application/json');
     const target = base.pathname.replace(/\/$/, '') + path + (query.size ? `?${query}` : '');
@@ -212,3 +215,5 @@ export async function callSQL<Resp extends DescMessage>(conn: SQL, op: Op, req: 
   const cell = (v: unknown): JsonValue => typeof v === 'bigint' ? (v > 9007199254740992n || v < -9007199254740992n ? String(v) : Number(v)) : v instanceof Uint8Array ? new TextDecoder().decode(v) : v instanceof Date ? v.toISOString() : v as JsonValue;
   return fromJson(response, { columns: result.columns.map(c => ({ name: c.name, type: c.type.toLowerCase() })), rows: result.rows.map(row => row.map(cell)), truncated: result.truncated }, { ignoreUnknownFields: true });
 }
+
+export { DEFAULT_SNOWFLAKE_POLL_INTERVAL_MS, DEFAULT_SNOWFLAKE_STATEMENT_TIMEOUT_SECONDS, SnowflakeDecodeError, newSnowflakeSQL, type SnowflakeConfig } from './snowflake.js';

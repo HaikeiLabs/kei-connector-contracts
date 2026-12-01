@@ -1,0 +1,77 @@
+{
+  "schema": "kei.connection-snowflake-cases/v1",
+  "comment": "Shared parity cases for the Snowflake SQL API v2 connection (Go connection.NewSnowflakeSQL, Python kei.connection.snowflake_connection, TypeScript newSnowflakeSQL). Synthetic values only. decode: the envelope a mock SQL API answers to RunQuery with max_rows, and the RunQueryResponse protojson every language must produce (truncated omitted when false). bindings: request params (google.protobuf.Value JSON) and the SQL API bindings each must send. drift: envelopes every language must refuse with its decode error.",
+  "decode": {
+    "max_rows": 100,
+    "envelope": {
+      "statementHandle": "synthetic-handle",
+      "resultSetMetaData": {
+        "numRows": 3,
+        "format": "jsonv2",
+        "partitionInfo": [{"rowCount": 3}],
+        "rowType": [
+          {"name": "ID", "type": "fixed", "precision": 38, "scale": 0, "nullable": false},
+          {"name": "NAME", "type": "text", "length": 256, "nullable": true},
+          {"name": "BALANCE", "type": "fixed", "precision": 38, "scale": 18, "nullable": true},
+          {"name": "PAYLOAD", "type": "variant", "nullable": true},
+          {"name": "ACTIVE", "type": "boolean", "nullable": true},
+          {"name": "RATIO", "type": "real", "nullable": true},
+          {"name": "CREATED", "type": "timestamp_ntz", "precision": 9, "scale": 9, "nullable": true},
+          {"name": "UPDATED", "type": "timestamp_tz", "precision": 9, "scale": 9, "nullable": true},
+          {"name": "OLD", "type": "timestamp_ltz", "precision": 9, "scale": 9, "nullable": true},
+          {"name": "DAY", "type": "date", "nullable": true},
+          {"name": "AT", "type": "time", "precision": 9, "scale": 9, "nullable": true}
+        ]
+      },
+      "data": [
+        ["99999999999999999999999999999999999999", "Big-ID ünïcodé ✓", "12345678901234567890.123456789012345678", "{\"owner\":\"synthetic\"}", "true", "0.5", "1700000000.123000000", "1700000000.000000000 1500", "-1.500000000", "19675", "45296.000000000"],
+        ["1", "Synthetic One", "0.000000000000000001", null, "false", "inf", "1700000000.000000001", null, null, null, null],
+        ["9007199254740993", null, "-0.5", null, null, "-2.25", null, null, "-0.250000000", "-1", null]
+      ],
+      "code": "090001",
+      "someNewField": {"added": "by the provider"}
+    },
+    "response": {
+      "columns": [
+        {"name": "ID", "type": "number(38,0)"},
+        {"name": "NAME", "type": "varchar"},
+        {"name": "BALANCE", "type": "number(38,18)"},
+        {"name": "PAYLOAD", "type": "variant"},
+        {"name": "ACTIVE", "type": "boolean"},
+        {"name": "RATIO", "type": "float"},
+        {"name": "CREATED", "type": "timestamp_ntz"},
+        {"name": "UPDATED", "type": "timestamp_tz"},
+        {"name": "OLD", "type": "timestamp_ltz"},
+        {"name": "DAY", "type": "date"},
+        {"name": "AT", "type": "time"}
+      ],
+      "rows": [
+        ["99999999999999999999999999999999999999", "Big-ID ünïcodé ✓", "12345678901234567890.123456789012345678", "{\"owner\":\"synthetic\"}", true, 0.5, "2023-11-14T22:13:20.123Z", "2023-11-14T22:13:20Z", "1969-12-31T23:59:58.5Z", "2023-11-14T00:00:00Z", "45296.000000000"],
+        [1, "Synthetic One", "0.000000000000000001", null, false, "+Inf", "2023-11-14T22:13:20.000000001Z", null, null, null, null],
+        ["9007199254740993", null, "-0.5", null, null, -2.25, null, null, "1969-12-31T23:59:59.75Z", "1969-12-31T00:00:00Z", null]
+      ]
+    }
+  },
+  "bindings": {
+    "params": ["9007199254740993", true, 0.25, null, 42, 1e21, -7],
+    "expect": {
+      "1": {"type": "TEXT", "value": "9007199254740993"},
+      "2": {"type": "BOOLEAN", "value": "true"},
+      "3": {"type": "REAL", "value": "0.25"},
+      "4": {"type": "TEXT", "value": null},
+      "5": {"type": "FIXED", "value": "42"},
+      "6": {"type": "REAL", "value": "1e+21"},
+      "7": {"type": "FIXED", "value": "-7"}
+    }
+  },
+  "drift": [
+    {"name": "cell is not a string", "envelope": {"resultSetMetaData": {"rowType": [{"name": "N", "type": "fixed", "scale": 0}]}, "data": [[1]]}},
+    {"name": "row width differs", "envelope": {"resultSetMetaData": {"rowType": [{"name": "N", "type": "text"}]}, "data": [["a", "b"]]}},
+    {"name": "no rowType", "envelope": {"data": [["a"]]}},
+    {"name": "fixed value is not an integer", "envelope": {"resultSetMetaData": {"rowType": [{"name": "N", "type": "fixed", "scale": 0}]}, "data": [["x"]]}},
+    {"name": "scaled value is not a decimal", "envelope": {"resultSetMetaData": {"rowType": [{"name": "N", "type": "fixed", "precision": 10, "scale": 2}]}, "data": [["1/2"]]}},
+    {"name": "boolean is not a boolean", "envelope": {"resultSetMetaData": {"rowType": [{"name": "B", "type": "boolean"}]}, "data": [["yes"]]}},
+    {"name": "timestamp is not epoch-based", "envelope": {"resultSetMetaData": {"rowType": [{"name": "T", "type": "timestamp_ntz"}]}, "data": [["2023-11-14"]]}},
+    {"name": "envelope is not an object", "envelope": ["not", "an", "envelope"]}
+  ]
+}

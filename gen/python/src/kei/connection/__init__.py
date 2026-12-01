@@ -20,6 +20,13 @@ from .http import (
     http_connection,
 )
 from .path import render_path
+from .snowflake import (
+    DEFAULT_POLL_INTERVAL,
+    DEFAULT_STATEMENT_TIMEOUT,
+    SnowflakeConnection,
+    SnowflakeDecodeError,
+    snowflake_connection,
+)
 from .sql import (
     DEFAULT_MAX_ROWS,
     MAX_EXACT_INT,
@@ -32,6 +39,8 @@ from .sql import (
 __all__ = [
     "DEFAULT_HEADER_NAME",
     "DEFAULT_MAX_ROWS",
+    "DEFAULT_POLL_INTERVAL",
+    "DEFAULT_STATEMENT_TIMEOUT",
     "MAX_EXACT_INT",
     "MAX_RESPONSE_BYTES",
     "Column",
@@ -41,6 +50,8 @@ __all__ = [
     "OpClass",
     "OperationError",
     "QueryResult",
+    "SnowflakeConnection",
+    "SnowflakeDecodeError",
     "SqlConnection",
     "TransportError",
     "call_http",
@@ -48,6 +59,7 @@ __all__ = [
     "http_connection",
     "map_error",
     "render_path",
+    "snowflake_connection",
 ]
 
 

@@ -25,6 +25,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -351,6 +352,13 @@ func snowflakeTypeName(rt snowflakeRowType) string {
 	}
 }
 
+// The SQL API's numeric text forms. Every language's Snowflake connection
+// uses the same rules (fixtures/connection/snowflake.v1.json).
+var (
+	snowflakeInteger = regexp.MustCompile(`^-?[0-9]+$`)
+	snowflakeDecimal = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
+)
+
 func snowflakeRow(raw json.RawMessage, rowType []snowflakeRowType) ([]any, error) {
 	var cells []*string
 	if err := json.Unmarshal(raw, &cells); err != nil {
@@ -378,15 +386,15 @@ func snowflakeCell(s string, rt snowflakeRowType) (any, error) {
 	switch strings.ToLower(rt.Type) {
 	case "fixed":
 		if rt.Scale != nil && *rt.Scale > 0 {
-			if _, ok := new(big.Rat).SetString(s); !ok {
+			if !snowflakeDecimal.MatchString(s) {
 				return nil, fmt.Errorf("not a decimal: %w", ErrDecode)
 			}
 			return s, nil
 		}
-		n, ok := new(big.Int).SetString(s, 10)
-		if !ok {
+		if !snowflakeInteger.MatchString(s) {
 			return nil, fmt.Errorf("not an integer: %w", ErrDecode)
 		}
+		n, _ := new(big.Int).SetString(s, 10)
 		if n.IsInt64() {
 			return n.Int64(), nil // ToValue keeps values beyond ±2^53 as strings
 		}
