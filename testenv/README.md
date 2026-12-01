@@ -148,3 +148,10 @@ again: the init scripts only run against empty volumes.
 create a synthetic dataset in real provider sandboxes (GitHub, Linear) for the
 nightly drift check. Accounts, token scopes, secret names and seed commands
 are in [docs/sandboxes.md](../docs/sandboxes.md).
+
+## Connector e2e on kind
+
+`testenv/kind/` runs the seeded Postgres (this `seed/postgres.sql`) and a
+LocalStack secret store in a kind cluster for the local connector e2e:
+kei-proxy in identity mode, a fake control plane and a harness, with allow and
+deny cases. See [docs/e2e.md](../docs/e2e.md).

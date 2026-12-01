@@ -1,0 +1,58 @@
+# Seeded Postgres for the connector e2e. LOCAL DEVELOPMENT ONLY: the
+# passwords are the testenv placeholders.
+#
+# The seed ConfigMap (postgres-seed) is created by the Makefile from
+# testenv/seed/postgres.sql, the same file the compose testenv loads, plus
+# postgres-readonly.sql for the read-only role.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: kei-e2e
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.4
+          env:
+            - {name: POSTGRES_DB, value: testenv}
+            - {name: POSTGRES_USER, value: testenv}
+            - {name: POSTGRES_PASSWORD, value: testenv} # LOCAL ONLY
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "testenv", "-d", "testenv", "-h", "127.0.0.1"]
+            periodSeconds: 2
+            failureThreshold: 60
+          volumeMounts:
+            - {name: seed, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+            - {name: data, mountPath: /var/lib/postgresql/data}
+      volumes:
+        - name: seed
+          configMap:
+            name: postgres-seed
+            items:
+              - {key: postgres.sql, path: 10-seed.sql}
+              - {key: postgres-readonly.sql, path: 20-readonly.sql}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: kei-e2e
+spec:
+  type: NodePort
+  selector: {app: postgres}
+  ports:
+    - port: 5432
+      targetPort: 5432
+      nodePort: 30432

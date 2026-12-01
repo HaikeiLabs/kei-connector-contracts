@@ -1,0 +1,21 @@
+# kind cluster for the local connector e2e (docs/e2e.md).
+#
+# LOCAL DEVELOPMENT ONLY. One control-plane node runs the stateful data plane
+# of the e2e: the seeded Postgres and a LocalStack secret store that holds the
+# Postgres DSN. Both are NodePort services mapped to 127.0.0.1 on the host, so
+# the e2e test (fake control plane, kei-proxy, harness) reaches them without a
+# port-forward. Nothing binds to a non-loopback address.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: kei-connector-e2e
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30432 # postgres NodePort
+        hostPort: 15432
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+      - containerPort: 30566 # localstack NodePort
+        hostPort: 14566
+        listenAddress: "127.0.0.1"
+        protocol: TCP
