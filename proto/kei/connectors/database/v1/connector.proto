@@ -28,6 +28,13 @@ option go_package = "github.com/HaikeiLabs/kei-connector-contracts/gen/go/kei/co
 // with key-pair auth instead: a service principal whose private key signs a
 // JWT; the SQL API v2 returns every value as a string, so NUMBER(38) values
 // survive unmarshal without going through a float64.
+//
+// snowflake_key_pair has one secret setup field, key_pair: a JSON document
+// with the keys account (the account identifier), user, role, warehouse,
+// database (optional) and private_key (the unencrypted PKCS#8 PEM of a
+// service user whose role has read grants only; that role is the read-only
+// guarantee). The runtime releases the document as one opaque credential and
+// the harness mints the key-pair JWT from it; Kei never signs with the key.
 option (kei.contracts.v1.connector) = {
   id: "database"
   connections: [
@@ -44,14 +51,7 @@ option (kei.contracts.v1.connector) = {
       auth_method: "service_principal_key"
       account_model: ACCOUNT_MODEL_SHARED
       engine: "snowflake"
-      setup_fields: [
-        {name: "account" type: "string"},
-        {name: "user" type: "string"},
-        {name: "role" type: "string"},
-        {name: "warehouse" type: "string"},
-        {name: "database" type: "string"},
-        {name: "private_key_pem" type: "string" secret: true}
-      ]
+      setup_fields: [{name: "key_pair" type: "string" secret: true}]
     }
   ]
 };

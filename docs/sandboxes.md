@@ -29,6 +29,7 @@ Rules that apply to every connector:
 | --- | --- | --- |
 | `kei/ci/connector-sandbox/github-read-token` | the GitHub drift token, plain string | `KEI_SANDBOX_GITHUB_TOKEN` |
 | `kei/ci/connector-sandbox/linear-read-key` | the Linear drift key, plain string | `KEI_SANDBOX_LINEAR_API_KEY` |
+| `kei/ci/connector-sandbox/snowflake-key-pair` | the Snowflake `key_pair` JSON document (see [snowflake](#snowflake)) | `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR` |
 | `kei/ci/connector-sandbox/resources` | one JSON object; its keys are exactly the resource names below, each key becomes one env var | `KEI_SANDBOX_GITHUB_*`, `KEI_SANDBOX_LINEAR_*` |
 
 The env names follow drift's rule `KEI_SANDBOX_<CONNECTOR>_<FIELD>`
@@ -69,7 +70,7 @@ namespace, so drift can never pick one up: `KEI_SEED_GITHUB_TOKEN`,
 | airtable | Airtable Free workspace | needs owner; seed tool not built |
 | power_bi | Microsoft 365 developer tenant or Fabric trial | needs owner and design (see below) |
 | omni | Omni trial or partner instance | needs owner and vendor access |
-| snowflake | Snowflake trial account | needs owner and design (see below) |
+| snowflake | Snowflake trial account | ready: seed SQL and drift adapter built; owner provisions, seeds and stores the secret |
 
 ## Seed tools: reseed / fill missing data
 
@@ -294,15 +295,43 @@ synthetic only, every title containing `kei-sandbox`.
 ### snowflake
 
 - **Account:** a Snowflake trial account (time-limited: re-provision when it
-  expires).
-- **Create:** a database with the synthetic `accounts` / `issues` shape from
-  `testenv/seed/`; a user with **key-pair** authentication and a role granted
-  only `USAGE` on the warehouse, database and schema and `SELECT` on its
-  tables.
-- **Env names (proposed):** `KEI_SANDBOX_SNOWFLAKE_ACCOUNT`,
-  `KEI_SANDBOX_SNOWFLAKE_USER`, `KEI_SANDBOX_SNOWFLAKE_ROLE`,
-  `KEI_SANDBOX_SNOWFLAKE_WAREHOUSE`, `KEI_SANDBOX_SNOWFLAKE_DATABASE`,
-  `KEI_SANDBOX_SNOWFLAKE_PRIVATE_KEY_PEM`.
-- **Design gap:** Snowflake is the manifest connector `database`, connection
-  `snowflake_key_pair`; the generic rule would give `KEI_SANDBOX_DATABASE_*`,
-  so drift needs an explicit mapping to these names.
+  expires). Drift runs it in the nightly job only; nothing calls it on a pull
+  request.
+- **Connector:** the manifest connector `database`, connection
+  `snowflake_key_pair` (kind `key_pair_jwt`, engine `snowflake`). Its one
+  secret setup field is `key_pair`, so drift reads
+  **`KEI_SANDBOX_SNOWFLAKE_KEY_PAIR`**: a connection that names an engine
+  uses the engine, not the connector id, in its env names.
+- **Secret:** `kei/ci/connector-sandbox/snowflake-key-pair`, a JSON object
+  with the keys `account`, `user`, `role`, `warehouse`, `database` and
+  `private_key` (the unencrypted PKCS#8 PEM). It is the same document an
+  admin stores for a Kei Snowflake connector. ESO maps it, as one string, to
+  `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR`. No resource variables: the seeded table
+  names are synthetic and fixed.
+- **Create (owner, in a Snowflake worksheet as `ACCOUNTADMIN`):**
+
+  ```sql
+  CREATE WAREHOUSE KEI_DRIFT_WH WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE;
+  CREATE DATABASE KEI_SANDBOX;
+  CREATE ROLE KEI_DRIFT_READER;
+  GRANT USAGE ON WAREHOUSE KEI_DRIFT_WH TO ROLE KEI_DRIFT_READER;
+  GRANT USAGE ON DATABASE KEI_SANDBOX TO ROLE KEI_DRIFT_READER;
+  GRANT USAGE ON SCHEMA KEI_SANDBOX.PUBLIC TO ROLE KEI_DRIFT_READER;
+  GRANT SELECT ON ALL TABLES IN SCHEMA KEI_SANDBOX.PUBLIC TO ROLE KEI_DRIFT_READER;
+  GRANT SELECT ON FUTURE TABLES IN SCHEMA KEI_SANDBOX.PUBLIC TO ROLE KEI_DRIFT_READER;
+  CREATE USER KEI_DRIFT TYPE = SERVICE DEFAULT_ROLE = KEI_DRIFT_READER DEFAULT_WAREHOUSE = KEI_DRIFT_WH;
+  GRANT ROLE KEI_DRIFT_READER TO USER KEI_DRIFT;
+  ALTER USER KEI_DRIFT SET RSA_PUBLIC_KEY = '<public key body, generated locally>';
+  ```
+
+  Generate the key pair locally (`openssl genrsa 2048 | openssl pkcs8
+  -topk8 -nocrypt`), set the public key on the user, write the JSON document
+  and store it with `--secret-string file:///dev/stdin`; delete the local
+  files afterwards. The role grants `SELECT` only: that role is the
+  read-only guarantee.
+- **Seed (owner):** run `testenv/seed/snowflake.sql` as `ACCOUNTADMIN` (or a
+  role that owns `KEI_SANDBOX`). It is idempotent (`CREATE OR REPLACE`) and
+  loads the same 101 accounts and 301 issues as the container seeds.
+- **Request file:** `testenv/drift/database.json` runs `database.query.run`
+  once, covering a bind parameter, a NULL, the id `9007199254740993`, a
+  NUMBER(38), a NUMBER(38,18), a VARIANT, a TIMESTAMP_TZ and a DATE.

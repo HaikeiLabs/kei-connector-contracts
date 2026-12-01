@@ -340,32 +340,7 @@
           "scopes": [],
           "setup_fields": [
             {
-              "name": "account",
-              "type": "string",
-              "secret": false
-            },
-            {
-              "name": "user",
-              "type": "string",
-              "secret": false
-            },
-            {
-              "name": "role",
-              "type": "string",
-              "secret": false
-            },
-            {
-              "name": "warehouse",
-              "type": "string",
-              "secret": false
-            },
-            {
-              "name": "database",
-              "type": "string",
-              "secret": false
-            },
-            {
-              "name": "private_key_pem",
+              "name": "key_pair",
               "type": "string",
               "secret": true
             }
