@@ -58,6 +58,21 @@ func TestBuildAuditRecordAttribution(t *testing.T) {
 	}
 }
 
+func TestBuildAuditRecordCarriesConnectorFieldsSeparately(t *testing.T) {
+	rec := BuildAuditRecord(decisionEnvelope(), governance.PolicyDecision{Decision: governance.DecisionAllow}, time.Now())
+	if rec.ConnectorID != "c-1" {
+		t.Fatalf("connector_id = %q, want c-1", rec.ConnectorID)
+	}
+	if rec.ConnectorCapability != "lead.read" {
+		t.Fatalf("connector_capability = %q, want lead.read", rec.ConnectorCapability)
+	}
+	// An SDK invocation has no harness tool name: tool_name keeps the
+	// connector form so connector calls stay queryable as a class.
+	if want := "connector/c-1/lead.read"; rec.ToolName != want {
+		t.Fatalf("tool_name = %q, want %q", rec.ToolName, want)
+	}
+}
+
 func TestBuildAuditRecordFallsBackToTraceAndRecordsDenyReason(t *testing.T) {
 	env := decisionEnvelope()
 	env.Invocation.IdempotencyKey = ""

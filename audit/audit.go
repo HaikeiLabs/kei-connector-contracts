@@ -44,6 +44,13 @@ type AuditRecord struct {
 	PolicyReason     *string   `json:"policy_reason,omitempty"`
 	OrgID            *string   `json:"org_id,omitempty"`
 	WorkspaceID      *string   `json:"workspace_id,omitempty"`
+	// ConnectorID and ConnectorCapability are the connector the invocation
+	// targeted, also encoded in tool_name. A caller that already named a
+	// harness tool records that name in tool_name and the connector here, so
+	// the two never overwrite each other. Both are empty (omitted) when the
+	// invocation carried no connector.
+	ConnectorID         string `json:"connector_id,omitempty"`
+	ConnectorCapability string `json:"connector_capability,omitempty"`
 	// CredentialKind is set only on a record of a governed call that used a
 	// connector credential: which kind of credential it used. Empty (omitted)
 	// on every other record. It never carries the credential, a reference to
@@ -92,14 +99,16 @@ func BuildAuditRecord(env envelope.Envelope, decision governance.PolicyDecision,
 		spanID = env.Invocation.TraceID
 	}
 	rec := AuditRecord{
-		SpanID:           spanID,
-		InvokedAt:        invokedAt,
-		InvokingSubject:  env.Invocation.Subject,
-		AgentID:          env.Invocation.AgentID,
-		Framework:        "connector",
-		ToolName:         "connector/" + env.Invocation.ConnectorID + "/" + env.Invocation.Capability,
-		ResourcesTouched: []string{env.Invocation.Resource},
-		Decision:         string(decision.Decision),
+		SpanID:              spanID,
+		InvokedAt:           invokedAt,
+		InvokingSubject:     env.Invocation.Subject,
+		AgentID:             env.Invocation.AgentID,
+		Framework:           "connector",
+		ToolName:            "connector/" + env.Invocation.ConnectorID + "/" + env.Invocation.Capability,
+		ConnectorID:         env.Invocation.ConnectorID,
+		ConnectorCapability: env.Invocation.Capability,
+		ResourcesTouched:    []string{env.Invocation.Resource},
+		Decision:            string(decision.Decision),
 	}
 	if env.Invocation.TenantID != "" {
 		org := env.Invocation.TenantID
