@@ -224,6 +224,8 @@ func TestLegacyRows_Expected(t *testing.T) {
 		"github pull_request.update": "github.pulls.update",
 		"github repository.read":     "github.repos.get",
 		"github workflow.read":       "github.actions.runs.list",
+		"gmail message.get":          "gmail.messages.get",
+		"gmail message.search":       "gmail.messages.list",
 		"linear comment.create":      "linear.comments.create",
 		"linear issue.create":        "linear.issues.create",
 		"linear issue.update":        "linear.issues.update",
@@ -253,8 +255,8 @@ func TestLegacyRows_Expected(t *testing.T) {
 }
 
 // TestManifest_NoWidening: a coarse capability maps only to operations of
-// its own class (".read" capabilities to read operations, the rest to
-// write operations), and never to a destructive one.
+// its own class (".read", ".search" and ".get" capabilities to read
+// operations, the rest to write operations), and never to a destructive one.
 func TestManifest_NoWidening(t *testing.T) {
 	set := loadSet(t)
 	byID := map[string]*model.Operation{}
@@ -273,9 +275,33 @@ func TestManifest_NoWidening(t *testing.T) {
 			}
 		}
 	}
-	widening := []manifest.LegacyRow{{Connector: "github", Capability: "issue.read", Operations: []string{"github.contents.put"}}}
-	if _, err := manifest.Build(set, testVersion, widening); err == nil {
-		t.Fatalf("mapping issue.read to a write: want an error")
+	for _, row := range []manifest.LegacyRow{
+		{Connector: "github", Capability: "issue.read", Operations: []string{"github.contents.put"}},
+		{Connector: "gmail", Capability: "message.search", Operations: []string{"gmail.drafts.create"}},
+		{Connector: "gmail", Capability: "message.get", Operations: []string{"gmail.drafts.create"}},
+	} {
+		if _, err := manifest.Build(set, testVersion, []manifest.LegacyRow{row}); err == nil {
+			t.Errorf("mapping %s to the write %s: want an error", row.Capability, row.Operations[0])
+		}
+	}
+}
+
+// TestCoarseClass: only the read verbs count as read; any other verb,
+// including an unknown one, counts as write.
+func TestCoarseClass(t *testing.T) {
+	for capability, want := range map[string]string{
+		"issue.read":     "read",
+		"message.search": "read",
+		"message.get":    "read",
+		"issue.create":   "write",
+		"issue.comment":  "write",
+		"search.update":  "write",
+		"message.target": "write",
+		"message":        "write",
+	} {
+		if got := manifest.CoarseClass(capability); got != want {
+			t.Errorf("CoarseClass(%q) = %q, want %q", capability, got, want)
+		}
 	}
 }
 

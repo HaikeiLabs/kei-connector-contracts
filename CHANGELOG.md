@@ -6,6 +6,17 @@ Notable changes to kei-connector-contracts. Go (`gen/go`), Python
 (`haikeilabs-connector-contracts`) and the connector manifest are released
 together under one version.
 
+## Unreleased
+
+### Added
+
+- **Gmail in the legacy capability mapping.** The manifest's
+  `legacy_capabilities` table maps Gmail's `message.search` to
+  `gmail.messages.list` and `message.get` to `gmail.messages.get`. The
+  mapping check now counts the verbs `search` and `get` as reads, beside
+  `read`, so such a capability maps only to read operations. No operation,
+  message or generated client changes.
+
 ## v0.22.0
 
 ### Added
