@@ -98,11 +98,13 @@ type requestSpec struct {
 }
 
 // credential is one resolved sandbox connection: everything needed to build
-// a connection.HTTP, plus the raw values for redaction. HeaderName is left
-// empty: the manifest does not carry a header name, so connection.NewHTTP
-// applies its DefaultHeaderName.
+// a connection.HTTP, plus the raw values for redaction. Connection names the
+// contract connection, which newHTTPConn builds from (header name, fixed
+// headers); Kind is the manifest's, the fallback when the generated
+// registry does not know the connection.
 type credential struct {
-	Kind contractspb.ConnectionKind
+	Connection string
+	Kind       contractspb.ConnectionKind
 	// Engine is the picked connection's engine (empty for most).
 	Engine    string
 	Value     string
@@ -297,10 +299,11 @@ func pickCredential(c manifestConnector, env map[string]string) (credential, boo
 			continue
 		}
 		return credential{
-			Kind:      kindEnum(conn.Kind),
-			Engine:    conn.Engine,
-			Value:     value,
-			RawValues: fields,
+			Connection: conn.Name,
+			Kind:       kindEnum(conn.Kind),
+			Engine:     conn.Engine,
+			Value:      value,
+			RawValues:  fields,
 		}, true
 	}
 	return credential{}, false

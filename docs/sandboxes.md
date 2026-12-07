@@ -30,7 +30,8 @@ Rules that apply to every connector:
 | `kei/ci/connector-sandbox/github-read-token` | the GitHub drift token, plain string | `KEI_SANDBOX_GITHUB_TOKEN` |
 | `kei/ci/connector-sandbox/linear-read-key` | the Linear drift key, plain string | `KEI_SANDBOX_LINEAR_API_KEY` |
 | `kei/ci/connector-sandbox/snowflake-key-pair` | the Snowflake `key_pair` JSON document (see [snowflake](#snowflake)) | `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR` |
-| `kei/ci/connector-sandbox/resources` | one JSON object; its keys are exactly the resource names below, each key becomes one env var | `KEI_SANDBOX_GITHUB_*`, `KEI_SANDBOX_LINEAR_*` |
+| `kei/ci/connector-sandbox/notion-read-token` | the Notion drift integration secret, plain string (not provisioned yet) | `KEI_SANDBOX_NOTION_TOKEN` |
+| `kei/ci/connector-sandbox/resources` | one JSON object; its keys are exactly the resource names below, each key becomes one env var | `KEI_SANDBOX_GITHUB_*`, `KEI_SANDBOX_LINEAR_*`, `KEI_SANDBOX_NOTION_*` |
 
 The env names follow drift's rule `KEI_SANDBOX_<CONNECTOR>_<FIELD>`
 (credentials: manifest connector id and setup field, upper-cased). The
@@ -52,6 +53,9 @@ resource names are the ones drift's request files use
 | `KEI_SANDBOX_LINEAR_TEAM_ID` | the sandbox team's id (the UUID, not the key) |
 | `KEI_SANDBOX_LINEAR_ISSUE_ID` | identifier (`<TEAMKEY>-<n>`) of the searchable seeded issue |
 | `KEI_SANDBOX_LINEAR_SEARCH_TERM` | `keiseedsearch` |
+| `KEI_SANDBOX_NOTION_PAGE_ID` | id of the `kei-sandbox` page (by hand: no Notion seed tool) |
+| `KEI_SANDBOX_NOTION_DATABASE_ID` | id of the `kei-sandbox tasks` database (by hand) |
+| `KEI_SANDBOX_NOTION_SEARCH_TERM` | `kei-sandbox` |
 
 Seed-only tokens use the `KEI_SEED_` prefix, outside the `KEI_SANDBOX_`
 namespace, so drift can never pick one up: `KEI_SEED_GITHUB_TOKEN`,
@@ -63,7 +67,7 @@ namespace, so drift can never pick one up: `KEI_SEED_GITHUB_TOKEN`,
 | --- | --- | --- |
 | github | GitHub account on the test persona, sandbox repository exists | ready: seed tool built; owner reseeds and stores the secrets |
 | linear | Linear workspace on the test persona, sandbox team exists | ready: seed tool built; owner reseeds and stores the secrets |
-| notion | Notion Free workspace | needs owner; seed tool not built |
+| notion | Notion Free workspace | drift adapter and request file built; needs owner (account, integration, secrets); seeded by hand, no seed tool |
 | hubspot | HubSpot developer test account | needs owner; seed tool not built |
 | atlassian | Atlassian Cloud Free site (Jira + Confluence) | needs owner; seed tool not built |
 | sentry | Sentry Developer (free) plan | needs owner; seed tool not built |
@@ -207,8 +211,9 @@ unset KEI_SEED_LINEAR_API_KEY
 
 ## Owner checklists (not provisioned yet)
 
-These connectors have no seed tool or drift request file yet; drift skips
-them. The env names below are proposed so future drift adapters and seed
+These connectors have no sandbox values stored yet, so drift skips them.
+Notion already has its drift adapter and request file and is waiting only on
+the owner; the others have neither. The env names below are proposed so future drift adapters and seed
 tools agree on them. When one is provisioned, its read token goes in its own
 `kei/ci/connector-sandbox/<connector>-read-token` secret (proposed) and its
 resource ids become new keys in `kei/ci/connector-sandbox/resources`, both
@@ -222,9 +227,16 @@ synthetic only, every title containing `kei-sandbox`.
   with three rows (one with every property empty); an **internal
   integration** with capability **Read content** only (no update, insert or
   user information); share only the `kei-sandbox` page with it.
-- **Env names:** `KEI_SANDBOX_NOTION_TOKEN` (integration secret, the
-  `integration_token` connection's `token`), `KEI_SANDBOX_NOTION_DATABASE_ID`,
-  `KEI_SANDBOX_NOTION_PAGE_ID`.
+- **Drift token:** `kei/ci/connector-sandbox/notion-read-token` ->
+  `KEI_SANDBOX_NOTION_TOKEN` (the integration secret, the
+  `integration_token` connection's `token`). Stored in AWS Secrets Manager
+  and synced by ESO like github and linear, never a GitHub secret.
+- **Resources** (keys in `kei/ci/connector-sandbox/resources`):
+  `KEI_SANDBOX_NOTION_PAGE_ID`, `KEI_SANDBOX_NOTION_DATABASE_ID`,
+  `KEI_SANDBOX_NOTION_SEARCH_TERM` (`kei-sandbox`).
+- **Drift:** `testenv/drift/notion.json` runs `notion.search`,
+  `notion.pages.get` and `notion.databases.query`. Once the values are
+  stored, add `notion` to the nightly workflow's `-require` list.
 
 ### hubspot
 

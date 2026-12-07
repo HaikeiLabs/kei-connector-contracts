@@ -82,6 +82,7 @@ through External Secrets:
 | `kei/ci/connector-sandbox/github-read-token` | `KEI_SANDBOX_GITHUB_TOKEN` |
 | `kei/ci/connector-sandbox/linear-read-key` | `KEI_SANDBOX_LINEAR_API_KEY` |
 | `kei/ci/connector-sandbox/snowflake-key-pair` | `KEI_SANDBOX_SNOWFLAKE_KEY_PAIR` |
+| `kei/ci/connector-sandbox/notion-read-token` | `KEI_SANDBOX_NOTION_TOKEN` (not provisioned yet) |
 | `kei/ci/connector-sandbox/resources` | A JSON object whose keys are the resource variable names below |
 
 The owner creates the sandbox accounts on the Haikei test persona and
@@ -128,6 +129,22 @@ The request file needs no resource variables: the seeded table names are
 synthetic and fixed (`testenv/seed/snowflake.sql`). Drift runs the
 `database` connector over `snowflake_key_pair` only; the DSN engines are
 proven by the `Database testenv` job.
+
+### Notion
+
+Not required yet: drift skips Notion until the owner provisions its
+sandbox, then adds it to `-require`.
+
+| Variable | Kind | Value |
+|---|---|---|
+| `KEI_SANDBOX_NOTION_TOKEN` | credential | Internal integration secret with the **Read content** capability only (no update, insert or user information), shared only with the `kei-sandbox` page. It is the `integration_token` connection's `token` field. |
+| `KEI_SANDBOX_NOTION_PAGE_ID` | resource | The `kei-sandbox` page's id |
+| `KEI_SANDBOX_NOTION_DATABASE_ID` | resource | The `kei-sandbox tasks` database's id |
+| `KEI_SANDBOX_NOTION_SEARCH_TERM` | resource | `kei-sandbox` |
+
+Drift builds each connection from the contract `Connection` its credential
+belongs to, so a connection's header name and fixed headers go out as a
+harness's would. For Notion that includes the `Notion-Version` pin.
 
 Use synthetic seed data only. Payload values never reach the reports, but
 the sandbox content should still contain nothing real.
