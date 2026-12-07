@@ -3,9 +3,9 @@
 # existing grants with it once, recording every rewrite in its audit log.
 #
 # Rules, enforced by protoc-gen-kei-manifest:
-# - The mapping never widens a grant: a ".read" capability maps only to read
-#   operations, every other verb only to write operations, and never to a
-#   destructive operation.
+# - The mapping never widens a grant: a ".read", ".search" or ".get"
+#   capability maps only to read operations, every other verb only to write
+#   operations, and never to a destructive operation.
 # - A row lists only operations that exist. A coarse capability whose
 #   operations are not all in the contracts yet is left out: it stays on its
 #   policies unchanged and is added in the release that adds its operations.
@@ -50,6 +50,14 @@
 - connector: github
   capability: workflow.read
   operations: [github.actions.runs.list]
+
+- connector: gmail
+  capability: message.get
+  operations: [gmail.messages.get]
+
+- connector: gmail
+  capability: message.search
+  operations: [gmail.messages.list]
 
 - connector: linear
   capability: comment.create

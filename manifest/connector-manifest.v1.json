@@ -2260,6 +2260,20 @@
       ]
     },
     {
+      "connector": "gmail",
+      "capability": "message.get",
+      "operations": [
+        "gmail.messages.get"
+      ]
+    },
+    {
+      "connector": "gmail",
+      "capability": "message.search",
+      "operations": [
+        "gmail.messages.list"
+      ]
+    },
+    {
       "connector": "linear",
       "capability": "comment.create",
       "operations": [

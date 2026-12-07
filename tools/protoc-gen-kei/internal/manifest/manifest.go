@@ -118,10 +118,12 @@ func ParseLegacy(b []byte) ([]LegacyRow, error) {
 }
 
 // CoarseClass is the class a coarse capability grants: "read" for a
-// capability whose verb is read (issue.read), "write" for every other verb
-// (issue.create, issue.comment, pull_request.update).
+// capability whose verb is read, search or get (issue.read, message.search,
+// message.get), "write" for every other verb (issue.create, issue.comment,
+// pull_request.update).
 func CoarseClass(capability string) string {
-	if capability[strings.LastIndex(capability, ".")+1:] == "read" {
+	switch capability[strings.LastIndex(capability, ".")+1:] {
+	case "read", "search", "get":
 		return "read"
 	}
 	return "write"
