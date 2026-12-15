@@ -25,7 +25,7 @@ jobs:
     # repositories do not get by default.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
@@ -103,7 +103,7 @@ jobs:
     # no AWS or cluster dependency.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history so .git#branch=main is resolvable for buf breaking.
           fetch-depth: 0
@@ -190,7 +190,7 @@ jobs:
     # missing toolchain fails the job instead of skipping a language.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
@@ -230,7 +230,7 @@ jobs:
     env:
       CONTAINER_CLI: docker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
