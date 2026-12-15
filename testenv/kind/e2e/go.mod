@@ -6,7 +6,7 @@ require (
 	github.com/HaikeiLabs/kei-connector-contracts v0.0.0
 	github.com/HaikeiLabs/kei-connector-contracts/gen/go v0.0.0
 	github.com/lib/pq v1.12.3
-	google.golang.org/protobuf v1.36.10
+	google.golang.org/protobuf v1.36.12
 )
 
 replace (
