@@ -348,7 +348,7 @@ dependencies = [
 name = "haikeilabs-connector-contracts"
 version = "0.22.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "pbjson",
  "pbjson-types",
  "prost",
