@@ -349,7 +349,7 @@ name = "haikeilabs-connector-contracts"
 version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
- "pbjson",
+ "pbjson 0.9.0",
  "pbjson-types",
  "prost",
  "reqwest",
@@ -744,6 +744,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pbjson"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8edd1efdd8ab23ba9cb9ace3d9987a72663d5d7c9f74fa00b51d6213645cf6c"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+]
+
+[[package]]
 name = "pbjson-build"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -763,7 +773,7 @@ checksum = "8e748e28374f10a330ee3bb9f29b828c0ac79831a32bab65015ad9b661ead526"
 dependencies = [
  "bytes",
  "chrono",
- "pbjson",
+ "pbjson 0.8.0",
  "pbjson-build",
  "prost",
  "prost-build",
