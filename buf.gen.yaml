@@ -7,9 +7,11 @@ plugins:
   - remote: buf.build/protocolbuffers/go
     out: gen/go
     opt: paths=source_relative
-  - remote: buf.build/protocolbuffers/python
+  # python/pyi pinned: the Python gencode version sets the protobuf runtime
+  # floor (gen/python/pyproject.toml); bump both together.
+  - remote: buf.build/protocolbuffers/python:v36.2
     out: gen/python/src
-  - remote: buf.build/protocolbuffers/pyi
+  - remote: buf.build/protocolbuffers/pyi:v36.2
     out: gen/python/src
   - remote: buf.build/bufbuild/es
     out: gen/ts/src
