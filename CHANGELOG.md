@@ -6,6 +6,20 @@ Notable changes to kei-connector-contracts. Go (`gen/go`), Python
 (`haikeilabs-connector-contracts`) and the connector manifest are released
 together under one version.
 
+## Unreleased
+
+### Changed
+
+- **Deny checks match the calling agent's groups.** In v2 bundles,
+  `EvaluateV2HarnessTool` and `EvaluateV2Plan` now also match a deny check
+  whose source principal is `group:<name>` against the calling agent's
+  groups from `agent_group_memberships`. The groups are used as listed (the
+  issuer flattens nesting). They never satisfy a permit check, and
+  precedence is unchanged: a deny on an agent group ranks exactly like a
+  deny on one of the user's groups. When the bundle has no
+  `agent_group_memberships`, or the agent has no entry, decisions are
+  unchanged.
+
 ## v0.23.0
 
 ### Added

@@ -17,6 +17,7 @@ package bundle
 import (
 	"encoding/json"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -217,7 +218,7 @@ func (v *Verified) EvaluateV2HarnessTool(toolName, agentID string, subject *Sess
 	request := map[string]string{"tool": registered.Name, "source": registered.Source}
 	groups, roles := membershipValues(v.Payload.Identities, subject.UserID, now)
 	groups = append(groups, subject.Groups...)
-	return evaluateV2Check(set.ToolPolicies, set.denyOverrides(), request, subject, groups, roles, agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID)
+	return evaluateV2Check(set.ToolPolicies, set.denyOverrides(), request, subject, groups, roles, v.agentGroups(agentID), agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID)
 }
 
 // EvaluateV2Plan locally AND-authorizes a complete exact operation plan for a
@@ -254,6 +255,7 @@ func (v *Verified) EvaluateV2Plan(toolName, agentID string, subject *SessionSubj
 	covered := make(map[string]bool, len(tool.RequiredCapabilities))
 	groups, roles := membershipValues(v.Payload.Identities, subject.UserID, now)
 	groups = append(groups, subject.Groups...)
+	agentGroups := v.agentGroups(agentID)
 	for _, op := range ops {
 		if op.ConnectorID != connectorID || op.Capability == "" || op.Action == "" {
 			return Decision{Outcome: "deny", ReasonCode: "operation_plan_invalid", Reason: "the operation plan contains a malformed operation"}
@@ -272,7 +274,7 @@ func (v *Verified) EvaluateV2Plan(toolName, agentID string, subject *SessionSubj
 		if op.ResourceParent != "" {
 			request["resource_parent"] = op.ResourceParent
 		}
-		decision := evaluateV2Check(set.Checks, set.denyOverrides(), request, subject, groups, roles, agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID)
+		decision := evaluateV2Check(set.Checks, set.denyOverrides(), request, subject, groups, roles, agentGroups, agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID)
 		if decision.Outcome != "allow" {
 			return decision
 		}
@@ -326,7 +328,11 @@ func (v *Verified) operationResourceRegistered(tool *V2Tool, op Operation) bool 
 	return false
 }
 
-func evaluateV2Check(checks []v2Check, denyOverrides bool, request map[string]string, subject *SessionSubject, groups, roles []string, agentID, orgID, workspaceID string) Decision {
+// evaluateV2Check decides one request against a v2 check list. groups and
+// roles are the user's and match every check. agentGroups are the calling
+// agent's groups from the bundle and match deny checks only: a deny that names
+// one of them denies, but they never satisfy a permit.
+func evaluateV2Check(checks []v2Check, denyOverrides bool, request map[string]string, subject *SessionSubject, groups, roles, agentGroups []string, agentID, orgID, workspaceID string) Decision {
 	matching := make([]v2Check, 0, len(checks))
 	call := Call{AgentID: agentID, UserID: subject.UserID, Email: subject.Email}
 	for _, check := range checks {
@@ -339,7 +345,9 @@ func evaluateV2Check(checks []v2Check, denyOverrides bool, request map[string]st
 		if check.Effect != policyPermitAction && check.Effect != "deny" || !v2ScopeMatches(check.Scope, agentID, orgID, workspaceID) {
 			continue
 		}
-		if !srcMatch(check.Selector["source_principal"], call, groups, roles) || !v2SelectorMatches(check.Selector, request) {
+		principal := check.Selector["source_principal"]
+		principalMatches := srcMatch(principal, call, groups, roles) || check.Effect == "deny" && agentGroupMatches(principal, agentGroups)
+		if !principalMatches || !v2SelectorMatches(check.Selector, request) {
 			continue
 		}
 		matching = append(matching, check)
@@ -382,6 +390,31 @@ func v2SelectorMatches(selector map[string]string, request map[string]string) bo
 		}
 	}
 	return true
+}
+
+// agentGroups returns the effective groups the bundle lists for agentID. It
+// is nil when the bundle carries no agent group memberships, when agentID is
+// empty, or when the agent has no entry. The issuer has already flattened
+// nested groups, so the list is used as given.
+func (v *Verified) agentGroups(agentID string) []string {
+	if agentID == "" {
+		return nil
+	}
+	var groups []string
+	for _, membership := range v.Payload.AgentGroupMemberships {
+		if membership.AgentID == agentID {
+			groups = append(groups, membership.Groups...)
+		}
+	}
+	return groups
+}
+
+// agentGroupMatches reports whether a group source principal ("group:<name>")
+// names one of the agent's groups. Only the group form matches: an agent group
+// never stands in for a user, email, role or bare principal.
+func agentGroupMatches(principal string, agentGroups []string) bool {
+	name, ok := strings.CutPrefix(principal, "group:")
+	return ok && name != "" && containsExact(agentGroups, name)
 }
 
 func membershipValues(identities []Identity, userID string, now time.Time) (groups, roles []string) {
