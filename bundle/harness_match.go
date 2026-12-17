@@ -77,6 +77,8 @@ func (v *Verified) EvaluateV2ShellForKind(kind string, argv []string, agentID st
 		return invalidDecision()
 	}
 	call := harnessmatch.Call{Kind: kind, AgentID: agentID, Argv: argv}
+	// The agent's groups match deny policies only; see evaluateV2Check.
+	agentGroups := v.agentGroups(agentID)
 	matching := make([]v2HarnessPolicy, 0, len(set.HarnessPolicies))
 	for _, policy := range set.HarnessPolicies {
 		if !v2ScopeMatches(policy.Scope, agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID) {
@@ -94,7 +96,7 @@ func (v *Verified) EvaluateV2ShellForKind(kind string, argv []string, agentID st
 		if policy.Action == policyPermitAction && (!strings.HasPrefix(policy.Dst, "shell:") || policy.Dst == "shell:*") {
 			continue
 		}
-		if sourceMatches(policy.Src, call, subject, groups, roles) {
+		if sourceMatches(policy.Src, call, subject, groups, roles) || policy.Action == "deny" && agentGroupMatches(policy.Src, agentGroups) {
 			matching = append(matching, policy)
 		}
 	}
@@ -153,6 +155,8 @@ func (v *Verified) EvaluateV2MCP(slug, tool, agentID, harnessKind string, subjec
 		return invalidDecision()
 	}
 	call := harnessmatch.Call{Kind: harnessKind, AgentID: agentID, MCPServer: slug, MCPTool: tool}
+	// The agent's groups match deny policies only; see evaluateV2Check.
+	agentGroups := v.agentGroups(agentID)
 	matching := make([]v2HarnessPolicy, 0, len(set.HarnessPolicies))
 	for _, policy := range set.HarnessPolicies {
 		if !v2ScopeMatches(policy.Scope, agentID, v.Payload.Audience.OrgID, v.Payload.Audience.WorkspaceID) {
@@ -165,7 +169,7 @@ func (v *Verified) EvaluateV2MCP(slug, tool, agentID, harnessKind string, subjec
 		if !renderable || !matched {
 			continue
 		}
-		if sourceMatches(policy.Src, call, subject, groups, roles) {
+		if sourceMatches(policy.Src, call, subject, groups, roles) || policy.Action == "deny" && agentGroupMatches(policy.Src, agentGroups) {
 			matching = append(matching, policy)
 		}
 	}

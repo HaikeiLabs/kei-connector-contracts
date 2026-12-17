@@ -10,10 +10,11 @@ together under one version.
 
 ### Changed
 
-- **Deny checks match the calling agent's groups.** In v2 bundles,
-  `EvaluateV2HarnessTool` and `EvaluateV2Plan` now also match a deny check
-  whose source principal is `group:<name>` against the calling agent's
-  groups from `agent_group_memberships`. The groups are used as listed (the
+- **Deny checks match the calling agent's groups.** In v2 bundles, every
+  decision path (`EvaluateV2HarnessTool`, `EvaluateV2Plan`,
+  `EvaluateV2Shell`/`EvaluateV2ShellForKind` and `EvaluateV2MCP`) now also
+  matches a deny whose source principal is `group:<name>` against the
+  calling agent's groups from `agent_group_memberships`. The groups are used as listed (the
   issuer flattens nesting). They never satisfy a permit check, and
   precedence is unchanged: a deny on an agent group ranks exactly like a
   deny on one of the user's groups. When the bundle has no
