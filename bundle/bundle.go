@@ -171,6 +171,20 @@ type Payload struct {
 	// assigned to the installation. In v2 it is the model-call
 	// permission; see EvaluateV2Model.
 	AgentModelProfiles []AgentModelProfile `json:"agent_model_profiles,omitempty"`
+	// AgentGroupMemberships is the v2-only list of effective group names of
+	// each agent assigned to the installation. It is optional: nil means the
+	// issuer did not send it, an empty slice means no assigned agent is in a
+	// group. A deny that targets one of an agent's groups also denies that
+	// agent; these groups never grant a permit.
+	AgentGroupMemberships []AgentGroupMembership `json:"agent_group_memberships,omitempty"`
+}
+
+// AgentGroupMembership is one assigned agent's effective groups in a v2
+// bundle: its direct groups and the groups they nest, by name. It is used only
+// to match deny policies, never permits.
+type AgentGroupMembership struct {
+	AgentID string   `json:"agent_id"`
+	Groups  []string `json:"groups"`
 }
 
 // AgentModelProfile is one agent's effective model profile in a v2 bundle
