@@ -10,6 +10,16 @@ together under one version.
 
 ### Added
 
+- **Agent group memberships in the v2 policy bundle.** `bundle.Payload`
+  gains the optional `agent_group_memberships` field
+  (`AgentGroupMemberships []AgentGroupMembership`): for each agent assigned
+  to the installation, its `agent_id` and its effective `groups` by name. A
+  deny that targets one of these groups also applies to the agent; the
+  groups never grant a permit. The field is optional, so a v2 bundle without
+  it decodes exactly as before. Unknown fields inside an entry are still
+  rejected. A runtime must take this release, and accept the field in its
+  v2 bundle JSON Schema, before the catalog can emit it.
+
 - **Gmail in the legacy capability mapping.** The manifest's
   `legacy_capabilities` table maps Gmail's `message.search` to
   `gmail.messages.list` and `message.get` to `gmail.messages.get`. The
