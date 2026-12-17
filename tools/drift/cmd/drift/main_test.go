@@ -25,7 +25,7 @@ import (
 
 const testManifest = `{
   "schema": "kei.connector-manifest/v1",
-  "contracts_version": "v0.22.0",
+  "contracts_version": "v0.23.0",
   "connectors": [
     {
       "id": "github",

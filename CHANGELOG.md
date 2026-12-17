@@ -6,11 +6,11 @@ Notable changes to kei-connector-contracts. Go (`gen/go`), Python
 (`haikeilabs-connector-contracts`) and the connector manifest are released
 together under one version.
 
-## Unreleased
+## v0.23.0
 
 ### Added
 
-- **Agent group memberships in the v2 policy bundle.** `bundle.Payload`
+- **Agent group memberships in the v2 policy bundle (#172).** `bundle.Payload`
   gains the optional `agent_group_memberships` field
   (`AgentGroupMemberships []AgentGroupMembership`): for each agent assigned
   to the installation, its `agent_id` and its effective `groups` by name. A
@@ -20,12 +20,54 @@ together under one version.
   rejected. A runtime must take this release, and accept the field in its
   v2 bundle JSON Schema, before the catalog can emit it.
 
-- **Gmail in the legacy capability mapping.** The manifest's
+- **Connector fields in the audit record (#146).** `audit.Record` gains the
+  optional `connector_id` and `connector_capability`, filled in by
+  `BuildAuditRecord`. A caller that already named a harness tool keeps that
+  name in `tool_name` and the connector goes in these fields, so the two no
+  longer overwrite each other. `tool_name` keeps its
+  `connector/<id>/<capability>` form when no harness tool name was given.
+  Old records and old readers are unaffected.
+
+- **Gmail in the legacy capability mapping (#148).** The manifest's
   `legacy_capabilities` table maps Gmail's `message.search` to
   `gmail.messages.list` and `message.get` to `gmail.messages.get`. The
   mapping check now counts the verbs `search` and `get` as reads, beside
   `read`, so such a capability maps only to read operations. No operation,
   message or generated client changes.
+
+- **Nightly drift for Notion (#147).** The drift tool runs Notion's three
+  reads (`search`, `pages.get`, `databases.query`) through the generated
+  client. Drift now builds each connection from its contract `Connection`,
+  so header names and fixed headers go out as a harness sends them
+  (Notion's `Notion-Version` pin, Linear `api_key`'s bare `Authorization`
+  header).
+
+### Fixed
+
+- **Pinned Python buf plugins (#170).** `buf.gen.yaml` pins the `python`
+  and `pyi` plugins to v36.2, the version that produced the committed
+  stubs; unpinned, they resolved to a newer protoc and drifted. Generated
+  code is unchanged.
+
+### Dependencies
+
+- Rust: `pbjson` and `pbjson-types` 0.8 → 0.9, `base64` 0.22 → 0.23.
+  Code that passes `pbjson_types` values to or from the generated types
+  needs the matching 0.9 version.
+- Go (`gen/go`): `google.golang.org/protobuf` 1.36.10 → 1.36.12.
+- TypeScript: `lossless-json` 4.3.3 → 4.3.4 in the lockfile; dev-only
+  `typescript` 7 and `vitest` 5.
+- Python: lockfile-only updates (`protobuf`, `httpx`); the declared
+  dependency ranges are unchanged.
+- Weekly grouped Dependabot updates (#156, #171), and minor updates to
+  CI actions and test-only modules.
+
+### Consumers
+
+- The runtime moves its contracts pin to 0.23.0 and adds
+  `agent_group_memberships` to its embedded v2 bundle JSON Schema before
+  the catalog emits the field.
+- Rust consumers that use `pbjson-types` directly move to 0.9.
 
 ## v0.22.0
 
