@@ -99,12 +99,16 @@ a deny, not a substitute value.
 | `session_not_found` | The named session does not exist or has ended (already flushed). |
 | `no_session` | The session holds no linked credential (never loaded, or the load failed). |
 | `credential_not_connected` | The connector is not connected for this user. |
+| `credential_release_failed` | Credential release failed for an unrecognized reason. |
 | `credential_reconnect_required` | The connector must be reconnected before it can be used. |
 | `credential_max_lifetime_exceeded` | The credential's maximum lifetime was exceeded. |
 | `credential_audience_mismatch` | The held credential's audience does not cover the requested resource. |
 | `credential_provider_unavailable` | The bridge/provider could not be reached. |
 | `credential_provider_unauthorized` | The provider rejected the re-fetched credential. |
 | *(a `/v1/authorize` policy reason)* | The re-decision itself denied (e.g. `policy_bundle_missing`, `agent_mismatch`). |
+
+The response may carry a structured reason identifier; it never carries the
+provider's raw error text.
 
 ```json
 {

@@ -6,6 +6,16 @@ Notable changes to kei-connector-contracts. Go (`gen/go`), Python
 (`haikeilabs-connector-contracts`) and the connector manifest are released
 together under one version.
 
+## Unreleased
+
+### Added
+
+- **New credential-release deny reason `credential_release_failed`.** The
+  reason-code table in `docs/credential-passthrough.md` gains a catch-all
+  code for a credential release that fails for an unrecognized reason. The
+  deny response may carry a structured reason identifier; it never carries
+  the provider's raw error text.
+
 ## v0.24.0
 
 ### Changed
