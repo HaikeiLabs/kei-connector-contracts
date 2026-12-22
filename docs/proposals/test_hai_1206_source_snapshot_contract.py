@@ -1,13 +1,13 @@
-"""Model-only fake conformance checks for the HAI-1206 source contract proposal.
+"""Model-only checks for candidate HAI-1206 semantics, not safety evidence.
 
-These tests define candidate semantics only. They do not implement or name a
-released connector operation and make no provider or network calls.
+The fake receives prebuilt data and caller-supplied identity/completeness claims.
+It does not verify Git object provenance, authenticated identity, streaming or
+extraction behavior, and makes no provider or network calls.
 """
 
 from __future__ import annotations
 
 import hashlib
-import re
 import unittest
 from dataclasses import dataclass
 
@@ -48,7 +48,7 @@ class ContractViolation(ValueError):
 
 
 class FakeProviderBoundary:
-    """A tiny bounded verifier used to exercise candidate all-or-nothing rules."""
+    """Model only: checks supplied values after response materialization."""
 
     def __init__(self, *, max_transfer: int, max_expanded: int, max_members: int):
         self.max_transfer = max_transfer
@@ -67,9 +67,6 @@ class FakeProviderBoundary:
             raise ContractViolation("wrong_requester_connection")
         if request.repository != response.repository:
             raise ContractViolation("repository_mismatch")
-        if not re.fullmatch(r"[0-9a-f]{40}", request.commit):
-            raise ContractViolation("invalid_commit")
-
         self.transport_calls += 1
         if response.redirect_target is not None:
             raise ContractViolation("redirect_not_allowed")
@@ -91,6 +88,7 @@ class FakeProviderBoundary:
             parts = path.split("/")
             if (
                 not path
+                or "\0" in path
                 or path.startswith("/")
                 or "\\" in path
                 or any(part in {"", ".", ".."} for part in parts)
@@ -105,6 +103,18 @@ class FakeProviderBoundary:
             canonical.extend(b"\0" + entry.mode.encode("ascii") + b"\0")
             canonical.extend(entry.content)
             canonical.extend(b"\0")
+
+        paths = [entry.path for entry in response.entries]
+        if len(paths) != len(set(paths)):
+            raise ContractViolation("duplicate_path")
+        path_set = set(paths)
+        if any(
+            "/".join(parts[:index]) in path_set
+            for path in paths
+            for parts in (path.split("/"),)
+            for index in range(1, len(parts))
+        ):
+            raise ContractViolation("file_directory_collision")
 
         expected = hashlib.sha256(canonical).hexdigest()
         if response.digest != expected:
@@ -142,18 +152,18 @@ def _request(**changes: object) -> FakeRequest:
     return FakeRequest(**values)  # type: ignore[arg-type]
 
 
-class SourceSnapshotContractTests(unittest.TestCase):
+class ModelOnlySourceSnapshotTests(unittest.TestCase):
     def setUp(self) -> None:
         self.boundary = FakeProviderBoundary(
             max_transfer=64, max_expanded=64, max_members=2
         )
 
-    def test_accepts_complete_snapshot_at_the_exact_requester_commit(self) -> None:
+    def test_model_accepts_matching_commit_label_without_proving_git_provenance(self) -> None:
         result = self.boundary.fetch(_request(), _snapshot())
         self.assertEqual(result.resolved_commit, "a" * 40)
         self.assertEqual(self.boundary.transport_calls, 1)
 
-    def test_denial_and_missing_credential_stop_before_transport(self) -> None:
+    def test_model_denial_and_missing_credential_stop_before_fake_transport(self) -> None:
         for request, category in (
             (_request(authorized=False), "denied"),
             (_request(credential_available=False), "credential_unavailable"),
@@ -164,7 +174,7 @@ class SourceSnapshotContractTests(unittest.TestCase):
                 self.boundary.fetch(request, _snapshot())
         self.assertEqual(self.boundary.transport_calls, 0)
 
-    def test_rejects_shared_or_other_requester_connection(self) -> None:
+    def test_model_rejects_shared_or_mismatched_connection_labels(self) -> None:
         for request, category in (
             (_request(connection_account_model="shared"), "wrong_connection_model"),
             (_request(connection_owner="person-2"), "wrong_requester_connection"),
@@ -175,7 +185,7 @@ class SourceSnapshotContractTests(unittest.TestCase):
                 self.boundary.fetch(request, _snapshot())
         self.assertEqual(self.boundary.transport_calls, 0)
 
-    def test_rejects_wrong_repository_revision_and_incomplete_result(self) -> None:
+    def test_model_rejects_wrong_labels_incomplete_flag_and_redirect(self) -> None:
         cases = (
             (_request(), _snapshot(repository="HaikeiLabs/other"), "repository_mismatch"),
             (_request(), _snapshot(resolved_commit="b" * 40), "revision_mismatch"),
@@ -189,7 +199,7 @@ class SourceSnapshotContractTests(unittest.TestCase):
             ):
                 self.boundary.fetch(request, response)
 
-    def test_rejects_transfer_member_and_expanded_byte_overruns(self) -> None:
+    def test_model_rejects_declared_count_overruns_after_materialization(self) -> None:
         cases = (
             (_snapshot(transferred_bytes=65), "transfer_limit"),
             (_snapshot(entries=(_snapshot().entries[0],) * 3), "member_limit"),
@@ -206,12 +216,15 @@ class SourceSnapshotContractTests(unittest.TestCase):
             ):
                 self.boundary.fetch(_request(), response)
 
-    def test_rejects_path_escape_symlink_submodule_and_digest_mismatch(self) -> None:
+    def test_model_rejects_selected_path_and_entry_examples(self) -> None:
         cases = (
             (_snapshot(entries=(Entry("../secret", "file", "100644", b"x"),)), "unsafe_path"),
             (_snapshot(entries=(Entry("/absolute", "file", "100644", b"x"),)), "unsafe_path"),
+            (_snapshot(entries=(Entry("nul\0path", "file", "100644", b"x"),)), "unsafe_path"),
             (_snapshot(entries=(Entry("link", "symlink", "120000", b"target"),)), "unsupported_entry"),
             (_snapshot(entries=(Entry("module", "submodule", "160000", b"commit"),)), "unsupported_entry"),
+            (_snapshot(entries=(Entry("same", "file", "100644", b"x"), Entry("same", "file", "100644", b"y"))), "duplicate_path"),
+            (_snapshot(entries=(Entry("node", "file", "100644", b"x"), Entry("node/child", "file", "100644", b"y"))), "file_directory_collision"),
             (_snapshot(digest="0" * 64), "digest_mismatch"),
         )
         for response, category in cases:
@@ -219,6 +232,14 @@ class SourceSnapshotContractTests(unittest.TestCase):
                 ContractViolation, category
             ):
                 self.boundary.fetch(_request(), response)
+
+    def test_model_does_not_impose_a_provider_object_format(self) -> None:
+        request = _request(commit="provider-object-id-vNext")
+        response = _snapshot(
+            requested_commit="provider-object-id-vNext",
+            resolved_commit="provider-object-id-vNext",
+        )
+        self.assertEqual(self.boundary.fetch(request, response), response)
 
 
 if __name__ == "__main__":
