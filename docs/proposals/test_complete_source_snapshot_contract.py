@@ -1,4 +1,4 @@
-"""Model-only checks for candidate HAI-1206 semantics, not safety evidence.
+"""Model-only checks for candidate source snapshot semantics, not safety evidence.
 
 The fake receives prebuilt data and caller-supplied identity/completeness claims.
 It does not verify Git object provenance, authenticated identity, streaming or
