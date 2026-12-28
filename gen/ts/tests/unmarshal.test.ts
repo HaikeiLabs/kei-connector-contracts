@@ -82,6 +82,26 @@ const ops = [
   ["github.actions.runs.list", ghActions.ListWorkflowRunsRequestSchema, ghActions.ListWorkflowRunsResponseSchema, (r: any) => { expect(r.workflowRuns[0].headBranch).toBe("feature/x"); expect(r.workflowRuns[0].id).toBe(9007199254741001n); expect(r.workflowRuns[0].actor.login).toBe("example-user"); expect(r.workflowRuns[0].headSha).toBe("synthetic-head-sha-1"); }],
   ["github.actions.workflows.runs.list", ghActions.ListWorkflowRunsByWorkflowRequestSchema, ghActions.ListWorkflowRunsByWorkflowResponseSchema, (r: any) => { expect(r.workflowRuns).toHaveLength(1); expect(r.workflowRuns[0].actor.login).toBe("example-user"); expect(r.workflowRuns[0].headSha).toBe("synthetic-head-sha-1"); }],
   ["github.git.commits.get", ghGit.GetGitCommitRequestSchema, ghGit.GetGitCommitResponseSchema, (r: any) => { expect(r.sha).toBe("synthetic-commit-sha-3"); expect(r.message).toBe("Synthetic commit message"); expect(r.tree!.sha).toBe("synthetic-tree-sha-4"); expect(r.parents[0].sha).toBe("synthetic-commit-sha-2"); }],
+  ["github.git.blobs.get", ghGit.GetBlobRequestSchema, ghGit.GetBlobResponseSchema, (r: any) => {
+    expect(r.encoding).toBe("base64");
+    expect(r.sha).toBe("synthetic-blob-sha-1");
+    expect(r.size).toBe(22n);
+    const missing = fromJson(ghGit.GetBlobResponseSchema, fixture("github.git.blobs.get", "response.missing-sha-size"), { ignoreUnknownFields: true });
+    expect(missing.sha).toBeUndefined();
+    expect(missing.size).toBeUndefined();
+  }],
+  ["github.git.trees.get", ghGit.GetTreeRequestSchema, ghGit.GetTreeResponseSchema, (r: any) => {
+    expect(r.sha).toBe("synthetic-tree-sha-4");
+    expect(r.truncated).toBe(true);
+    expect(r.tree[0].sha).toBe("synthetic-blob-sha-1");
+    expect(r.tree[0].path).toBe("notes.txt");
+    expect(r.tree[1].size).toBeUndefined();
+    const missing = fromJson(ghGit.GetTreeResponseSchema, fixture("github.git.trees.get", "response.missing-truncated"), { ignoreUnknownFields: true });
+    const explicitFalse = fromJson(ghGit.GetTreeResponseSchema, fixture("github.git.trees.get", "response.false-truncated"), { ignoreUnknownFields: true });
+    expect(missing.sha).toBeUndefined();
+    expect(missing.truncated).toBeUndefined();
+    expect(explicitFalse.truncated).toBe(false);
+  }],
   ["github.repos.contents.get", ghContents.GetContentsRequestSchema, ghContents.GetContentsResponseSchema, (r: any) => { expect(r.encoding).toBe("base64"); expect(r.content).toBe("c3ludGhldGljLWNvbnRlbnQ="); }],
   ["github.repos.contents.list", ghContents.ListContentsRequestSchema, ghContents.ListContentsResponseSchema, (r: any) => { expect(r.entries).toHaveLength(2); expect(r.entries[0].type).toBe("file"); expect(r.entries[1].type).toBe("dir"); }],
   ["github.repos.commits.list", ghCommits.ListCommitsRequestSchema, ghCommits.ListCommitsResponseSchema, (r: any) => { expect(r.commits[0].sha).toBe("synthetic-commit-sha-3"); expect(r.commits[0].author.login).toBe("example-user"); expect(r.nextPage).toBe(2n); }],

@@ -29,6 +29,8 @@ type Operations interface {
 	PutContents(ctx context.Context, req *github.PutContentsRequest) (*github.PutContentsResponse, error)
 	// CreateBlob runs github.git.blobs.create (POST /repos/{owner}/{repository}/git/blobs).
 	CreateBlob(ctx context.Context, req *github.CreateBlobRequest) (*github.CreateBlobResponse, error)
+	// GetBlob runs github.git.blobs.get (GET /repos/{owner}/{repository}/git/blobs/{blob_sha}).
+	GetBlob(ctx context.Context, req *github.GetBlobRequest) (*github.GetBlobResponse, error)
 	// CreateCommit runs github.git.commits.create (POST /repos/{owner}/{repository}/git/commits).
 	CreateCommit(ctx context.Context, req *github.CreateCommitRequest) (*github.CreateCommitResponse, error)
 	// GetGitCommit runs github.git.commits.get (GET /repos/{owner}/{repository}/git/commits/{commit_sha}).
@@ -41,6 +43,8 @@ type Operations interface {
 	UpdateRef(ctx context.Context, req *github.UpdateRefRequest) (*github.UpdateRefResponse, error)
 	// CreateTree runs github.git.trees.create (POST /repos/{owner}/{repository}/git/trees).
 	CreateTree(ctx context.Context, req *github.CreateTreeRequest) (*github.CreateTreeResponse, error)
+	// GetTree runs github.git.trees.get (GET /repos/{owner}/{repository}/git/trees/{tree_sha}).
+	GetTree(ctx context.Context, req *github.GetTreeRequest) (*github.GetTreeResponse, error)
 	// CreateIssueComment runs github.issues.comments.create (POST /repos/{owner}/{repository}/issues/{issue_number}/comments).
 	CreateIssueComment(ctx context.Context, req *github.CreateIssueCommentRequest) (*github.CreateIssueCommentResponse, error)
 	// CreateIssue runs github.issues.create (POST /repos/{owner}/{repository}/issues).
@@ -85,12 +89,14 @@ var (
 	OpListCheckRuns              = connection.Op{ID: "github.checks.runs.list", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "ListCheckRuns", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpPutContents                = connection.Op{ID: "github.contents.put", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "PutContents", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpCreateBlob                 = connection.Op{ID: "github.git.blobs.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateBlob", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
+	OpGetBlob                    = connection.Op{ID: "github.git.blobs.get", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "GetBlob", Connections: []string{"user_oauth"}, Transport: connection.TransportHTTP}
 	OpCreateCommit               = connection.Op{ID: "github.git.commits.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateCommit", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpGetGitCommit               = connection.Op{ID: "github.git.commits.get", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "GetGitCommit", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpCreateRef                  = connection.Op{ID: "github.git.refs.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateRef", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpGetRef                     = connection.Op{ID: "github.git.refs.get", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "GetRef", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpUpdateRef                  = connection.Op{ID: "github.git.refs.update", Class: connection.Write, Destructive: true, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "UpdateRef", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpCreateTree                 = connection.Op{ID: "github.git.trees.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateTree", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
+	OpGetTree                    = connection.Op{ID: "github.git.trees.get", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "GetTree", Connections: []string{"user_oauth"}, Transport: connection.TransportHTTP}
 	OpCreateIssueComment         = connection.Op{ID: "github.issues.comments.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateIssueComment", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpCreateIssue                = connection.Op{ID: "github.issues.create", Class: connection.Write, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "CreateIssue", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
 	OpGetIssue                   = connection.Op{ID: "github.issues.get", Class: connection.Read, ResourceTemplate: "repos/{owner}/{repository}", MethodName: "GetIssue", Connections: []string{"user_oauth", "pat"}, Transport: connection.TransportHTTP}
@@ -267,6 +273,23 @@ var specCreateBlob = &connection.HTTPSpec{
 	ResultRequired: []string{"sha"},
 }
 
+var specGetBlob = &connection.HTTPSpec{
+	Op:           OpGetBlob,
+	Method:       "GET",
+	PathTemplate: "/repos/{owner}/{repository}/git/blobs/{blob_sha}",
+	Params: []connection.Param{
+		{Field: "owner", In: connection.InPath, Wire: "owner"},
+		{Field: "repository", In: connection.InPath, Wire: "repository"},
+		{Field: "blob_sha", In: connection.InPath, Wire: "blob_sha"},
+	},
+	Errors: []*contracts.ErrorMapping{
+		{Status: 401, Kind: contracts.ErrorKind_ERROR_KIND_UNAUTHORIZED},
+		{Status: 403, Kind: contracts.ErrorKind_ERROR_KIND_FORBIDDEN},
+		{Status: 404, Kind: contracts.ErrorKind_ERROR_KIND_NOT_FOUND},
+		{Status: 429, Kind: contracts.ErrorKind_ERROR_KIND_RATE_LIMITED, Retryable: true},
+	},
+}
+
 var specCreateCommit = &connection.HTTPSpec{
 	Op:           OpCreateCommit,
 	Method:       "POST",
@@ -385,6 +408,23 @@ var specCreateTree = &connection.HTTPSpec{
 		{Status: 422, Kind: contracts.ErrorKind_ERROR_KIND_INVALID},
 	},
 	ResultRequired: []string{"sha"},
+}
+
+var specGetTree = &connection.HTTPSpec{
+	Op:           OpGetTree,
+	Method:       "GET",
+	PathTemplate: "/repos/{owner}/{repository}/git/trees/{tree_sha}",
+	Params: []connection.Param{
+		{Field: "owner", In: connection.InPath, Wire: "owner"},
+		{Field: "repository", In: connection.InPath, Wire: "repository"},
+		{Field: "tree_sha", In: connection.InPath, Wire: "tree_sha"},
+	},
+	Errors: []*contracts.ErrorMapping{
+		{Status: 401, Kind: contracts.ErrorKind_ERROR_KIND_UNAUTHORIZED},
+		{Status: 403, Kind: contracts.ErrorKind_ERROR_KIND_FORBIDDEN},
+		{Status: 404, Kind: contracts.ErrorKind_ERROR_KIND_NOT_FOUND},
+		{Status: 429, Kind: contracts.ErrorKind_ERROR_KIND_RATE_LIMITED, Retryable: true},
+	},
 }
 
 var specCreateIssueComment = &connection.HTTPSpec{
@@ -772,6 +812,15 @@ func (q *Queries) CreateBlob(ctx context.Context, req *github.CreateBlobRequest)
 	return resp, nil
 }
 
+// GetBlob runs github.git.blobs.get.
+func (q *Queries) GetBlob(ctx context.Context, req *github.GetBlobRequest) (*github.GetBlobResponse, error) {
+	resp := &github.GetBlobResponse{}
+	if err := connection.CallHTTP(ctx, q.conn, specGetBlob, req, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
 // CreateCommit runs github.git.commits.create.
 func (q *Queries) CreateCommit(ctx context.Context, req *github.CreateCommitRequest) (*github.CreateCommitResponse, error) {
 	resp := &github.CreateCommitResponse{}
@@ -821,6 +870,15 @@ func (q *Queries) UpdateRef(ctx context.Context, req *github.UpdateRefRequest) (
 func (q *Queries) CreateTree(ctx context.Context, req *github.CreateTreeRequest) (*github.CreateTreeResponse, error) {
 	resp := &github.CreateTreeResponse{}
 	if err := connection.CallHTTP(ctx, q.conn, specCreateTree, req, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+// GetTree runs github.git.trees.get.
+func (q *Queries) GetTree(ctx context.Context, req *github.GetTreeRequest) (*github.GetTreeResponse, error) {
+	resp := &github.GetTreeResponse{}
+	if err := connection.CallHTTP(ctx, q.conn, specGetTree, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil

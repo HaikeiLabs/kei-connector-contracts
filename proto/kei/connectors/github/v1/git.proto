@@ -186,6 +186,44 @@ message CreateBlobResponse {
   string url = 2;
 }
 
+// GetBlobRequest reads one Git blob object by its object SHA. The response
+// uses GitHub's JSON representation, whose content is base64 encoded.
+message GetBlobRequest {
+  string owner = 1 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+  string repository = 2 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+  string blob_sha = 3 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+
+  option (kei.contracts.v1.operation) = {
+    id: "github.git.blobs.get"
+    connector: "github"
+    class: OPERATION_CLASS_READ
+    http_method: "GET"
+    path_template: "/repos/{owner}/{repository}/git/blobs/{blob_sha}"
+    scopes: ["contents:read"]
+    credential_placement: CREDENTIAL_PLACEMENT_HEADER_BEARER
+    method_name: "GetBlob"
+    connections: ["user_oauth"]
+    resource_template: "repos/{owner}/{repository}"
+    semantics: {action: SEMANTIC_ACTION_READ resource_type: "git_blob" version: 1}
+    errors: [
+      {status: 401 kind: ERROR_KIND_UNAUTHORIZED},
+      {status: 403 kind: ERROR_KIND_FORBIDDEN},
+      {status: 404 kind: ERROR_KIND_NOT_FOUND},
+      {status: 429 kind: ERROR_KIND_RATE_LIMITED retryable: true}
+    ]
+  };
+}
+
+// GetBlobResponse models one GitHub blob JSON response. content is base64
+// encoded; reading a blob is one response, not a streaming or snapshot API.
+message GetBlobResponse {
+  string content = 1;
+  string encoding = 2;
+  optional string sha = 3;
+  optional int64 size = 4;
+  string url = 5;
+}
+
 // TreeEntry models one entry of a git tree the contract writes: the path
 // inside the tree, the entry mode, the entry type and the sha it points at.
 message TreeEntry {
@@ -235,6 +273,55 @@ message CreateTreeResponse {
   string sha = 1;
   string url = 2;
   repeated TreeEntry tree = 3;
+}
+
+// GetTreeRequest reads one non-recursive Git tree object by its tree SHA.
+// recursive is intentionally not exposed: GitHub treats any supplied value,
+// including "false", as enabling recursive expansion.
+message GetTreeRequest {
+  string owner = 1 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+  string repository = 2 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+  string tree_sha = 3 [(kei.contracts.v1.param) = {in: PARAM_IN_PATH}];
+
+  option (kei.contracts.v1.operation) = {
+    id: "github.git.trees.get"
+    connector: "github"
+    class: OPERATION_CLASS_READ
+    http_method: "GET"
+    path_template: "/repos/{owner}/{repository}/git/trees/{tree_sha}"
+    scopes: ["contents:read"]
+    credential_placement: CREDENTIAL_PLACEMENT_HEADER_BEARER
+    method_name: "GetTree"
+    connections: ["user_oauth"]
+    resource_template: "repos/{owner}/{repository}"
+    semantics: {action: SEMANTIC_ACTION_READ resource_type: "git_tree" version: 1}
+    errors: [
+      {status: 401 kind: ERROR_KIND_UNAUTHORIZED},
+      {status: 403 kind: ERROR_KIND_FORBIDDEN},
+      {status: 404 kind: ERROR_KIND_NOT_FOUND},
+      {status: 429 kind: ERROR_KIND_RATE_LIMITED retryable: true}
+    ]
+  };
+}
+
+// GitTreeEntry models one entry returned by GitHub's Git Trees API.
+message GitTreeEntry {
+  string path = 1;
+  string mode = 2;
+  string type = 3;
+  optional string sha = 4;
+  optional int64 size = 5;
+  string url = 6;
+}
+
+// GetTreeResponse models one tree response. truncated is presence-aware:
+// true means this response is incomplete, while an absent field is unknown
+// and must not be treated as false or as proof of completeness.
+message GetTreeResponse {
+  optional string sha = 1;
+  string url = 2;
+  repeated GitTreeEntry tree = 3;
+  optional bool truncated = 4;
 }
 
 // CreateCommitRequest creates a commit in a GitHub repository. The commit

@@ -95,6 +95,30 @@ class CreateBlobResponse(_message.Message):
     url: str
     def __init__(self, sha: _Optional[str] = ..., url: _Optional[str] = ...) -> None: ...
 
+class GetBlobRequest(_message.Message):
+    __slots__ = ("owner", "repository", "blob_sha")
+    OWNER_FIELD_NUMBER: _ClassVar[int]
+    REPOSITORY_FIELD_NUMBER: _ClassVar[int]
+    BLOB_SHA_FIELD_NUMBER: _ClassVar[int]
+    owner: str
+    repository: str
+    blob_sha: str
+    def __init__(self, owner: _Optional[str] = ..., repository: _Optional[str] = ..., blob_sha: _Optional[str] = ...) -> None: ...
+
+class GetBlobResponse(_message.Message):
+    __slots__ = ("content", "encoding", "sha", "size", "url")
+    CONTENT_FIELD_NUMBER: _ClassVar[int]
+    ENCODING_FIELD_NUMBER: _ClassVar[int]
+    SHA_FIELD_NUMBER: _ClassVar[int]
+    SIZE_FIELD_NUMBER: _ClassVar[int]
+    URL_FIELD_NUMBER: _ClassVar[int]
+    content: str
+    encoding: str
+    sha: str
+    size: int
+    url: str
+    def __init__(self, content: _Optional[str] = ..., encoding: _Optional[str] = ..., sha: _Optional[str] = ..., size: _Optional[int] = ..., url: _Optional[str] = ...) -> None: ...
+
 class TreeEntry(_message.Message):
     __slots__ = ("path", "mode", "type", "sha")
     PATH_FIELD_NUMBER: _ClassVar[int]
@@ -128,6 +152,44 @@ class CreateTreeResponse(_message.Message):
     url: str
     tree: _containers.RepeatedCompositeFieldContainer[TreeEntry]
     def __init__(self, sha: _Optional[str] = ..., url: _Optional[str] = ..., tree: _Optional[_Iterable[_Union[TreeEntry, _Mapping]]] = ...) -> None: ...
+
+class GetTreeRequest(_message.Message):
+    __slots__ = ("owner", "repository", "tree_sha")
+    OWNER_FIELD_NUMBER: _ClassVar[int]
+    REPOSITORY_FIELD_NUMBER: _ClassVar[int]
+    TREE_SHA_FIELD_NUMBER: _ClassVar[int]
+    owner: str
+    repository: str
+    tree_sha: str
+    def __init__(self, owner: _Optional[str] = ..., repository: _Optional[str] = ..., tree_sha: _Optional[str] = ...) -> None: ...
+
+class GitTreeEntry(_message.Message):
+    __slots__ = ("path", "mode", "type", "sha", "size", "url")
+    PATH_FIELD_NUMBER: _ClassVar[int]
+    MODE_FIELD_NUMBER: _ClassVar[int]
+    TYPE_FIELD_NUMBER: _ClassVar[int]
+    SHA_FIELD_NUMBER: _ClassVar[int]
+    SIZE_FIELD_NUMBER: _ClassVar[int]
+    URL_FIELD_NUMBER: _ClassVar[int]
+    path: str
+    mode: str
+    type: str
+    sha: str
+    size: int
+    url: str
+    def __init__(self, path: _Optional[str] = ..., mode: _Optional[str] = ..., type: _Optional[str] = ..., sha: _Optional[str] = ..., size: _Optional[int] = ..., url: _Optional[str] = ...) -> None: ...
+
+class GetTreeResponse(_message.Message):
+    __slots__ = ("sha", "url", "tree", "truncated")
+    SHA_FIELD_NUMBER: _ClassVar[int]
+    URL_FIELD_NUMBER: _ClassVar[int]
+    TREE_FIELD_NUMBER: _ClassVar[int]
+    TRUNCATED_FIELD_NUMBER: _ClassVar[int]
+    sha: str
+    url: str
+    tree: _containers.RepeatedCompositeFieldContainer[GitTreeEntry]
+    truncated: bool
+    def __init__(self, sha: _Optional[str] = ..., url: _Optional[str] = ..., tree: _Optional[_Iterable[_Union[GitTreeEntry, _Mapping]]] = ..., truncated: _Optional[bool] = ...) -> None: ...
 
 class CreateCommitRequest(_message.Message):
     __slots__ = ("owner", "repository", "message", "tree", "parents")

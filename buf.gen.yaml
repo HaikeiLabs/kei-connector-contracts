@@ -1,3 +1,7 @@
+# Remote plugin refs without a version (Go, TypeScript and Rust below) resolve
+# against the registry's current default and can cause generated-output drift.
+# Review broad generated diffs as plugin changes; pin a plugin ref in a separate
+# toolchain change when reproducible version selection is required.
 # Remote plugins for the message types, plus the local protoc-gen-kei-ops
 # plugin (tools/protoc-gen-kei, its own Go module) for the generated
 # operations; buf runs it with the Go toolchain. Output paths are the roots of

@@ -11,7 +11,7 @@
 
 use crate::connection::{Class, HttpConnection, Op, OperationError, Path, PathKind, Transport, decode_response, map_error, next_cursor_from_link, render_path};
 use crate::kei::contracts::v1::{ErrorKind, ErrorMapping};
-use crate::kei::connectors::github::v1::{CreateBlobRequest, CreateBlobResponse, CreateCommitRequest, CreateCommitResponse, CreateIssueCommentRequest, CreateIssueCommentResponse, CreateIssueRequest, CreateIssueResponse, CreatePullRequestRequest, CreatePullRequestResponse, CreatePullReviewRequest, CreatePullReviewResponse, CreateRefRequest, CreateRefResponse, CreateTreeRequest, CreateTreeResponse, GetCommitRequest, GetCommitResponse, GetContentsRequest, GetContentsResponse, GetGitCommitRequest, GetGitCommitResponse, GetIssueRequest, GetIssueResponse, GetPullRequestRequest, GetPullRequestResponse, GetRefRequest, GetRefResponse, GetRepositoryRequest, GetRepositoryResponse, GetRunAttemptRequest, GetRunAttemptResponse, ListCheckRunsRequest, ListCheckRunsResponse, ListCommitsRequest, ListCommitsResponse, ListContentsRequest, ListContentsResponse, ListIssuesRequest, ListIssuesResponse, ListPullReviewsRequest, ListPullReviewsResponse, ListPullsRequest, ListPullsResponse, ListRunJobsRequest, ListRunJobsResponse, ListWorkflowRunsByWorkflowRequest, ListWorkflowRunsByWorkflowResponse, ListWorkflowRunsRequest, ListWorkflowRunsResponse, PutContentsRequest, PutContentsResponse, UpdateIssueRequest, UpdateIssueResponse, UpdatePullRequestRequest, UpdatePullRequestResponse, UpdateRefRequest, UpdateRefResponse};
+use crate::kei::connectors::github::v1::{CreateBlobRequest, CreateBlobResponse, CreateCommitRequest, CreateCommitResponse, CreateIssueCommentRequest, CreateIssueCommentResponse, CreateIssueRequest, CreateIssueResponse, CreatePullRequestRequest, CreatePullRequestResponse, CreatePullReviewRequest, CreatePullReviewResponse, CreateRefRequest, CreateRefResponse, CreateTreeRequest, CreateTreeResponse, GetBlobRequest, GetBlobResponse, GetCommitRequest, GetCommitResponse, GetContentsRequest, GetContentsResponse, GetGitCommitRequest, GetGitCommitResponse, GetIssueRequest, GetIssueResponse, GetPullRequestRequest, GetPullRequestResponse, GetRefRequest, GetRefResponse, GetRepositoryRequest, GetRepositoryResponse, GetRunAttemptRequest, GetRunAttemptResponse, GetTreeRequest, GetTreeResponse, ListCheckRunsRequest, ListCheckRunsResponse, ListCommitsRequest, ListCommitsResponse, ListContentsRequest, ListContentsResponse, ListIssuesRequest, ListIssuesResponse, ListPullReviewsRequest, ListPullReviewsResponse, ListPullsRequest, ListPullsResponse, ListRunJobsRequest, ListRunJobsResponse, ListWorkflowRunsByWorkflowRequest, ListWorkflowRunsByWorkflowResponse, ListWorkflowRunsRequest, ListWorkflowRunsResponse, PutContentsRequest, PutContentsResponse, UpdateIssueRequest, UpdateIssueResponse, UpdatePullRequestRequest, UpdatePullRequestResponse, UpdateRefRequest, UpdateRefResponse};
 
 /// Operation descriptor for github.actions.runs.attempts.get, for authorization and audit: the
 /// capability a policy grants is connector:github.actions.runs.attempts.get.
@@ -97,6 +97,18 @@ pub const OP_CREATE_BLOB: Op = Op {
     transport: Transport::Http,
 };
 
+/// Operation descriptor for github.git.blobs.get, for authorization and audit: the
+/// capability a policy grants is connector:github.git.blobs.get.
+pub const OP_GET_BLOB: Op = Op {
+    id: "github.git.blobs.get",
+    class: Class::Read,
+    destructive: false,
+    resource_template: "repos/{owner}/{repository}",
+    method_name: "GetBlob",
+    connections: &["user_oauth"],
+    transport: Transport::Http,
+};
+
 /// Operation descriptor for github.git.commits.create, for authorization and audit: the
 /// capability a policy grants is connector:github.git.commits.create.
 pub const OP_CREATE_COMMIT: Op = Op {
@@ -166,6 +178,18 @@ pub const OP_CREATE_TREE: Op = Op {
     resource_template: "repos/{owner}/{repository}",
     method_name: "CreateTree",
     connections: &["user_oauth", "pat"],
+    transport: Transport::Http,
+};
+
+/// Operation descriptor for github.git.trees.get, for authorization and audit: the
+/// capability a policy grants is connector:github.git.trees.get.
+pub const OP_GET_TREE: Op = Op {
+    id: "github.git.trees.get",
+    class: Class::Read,
+    destructive: false,
+    resource_template: "repos/{owner}/{repository}",
+    method_name: "GetTree",
+    connections: &["user_oauth"],
     transport: Transport::Http,
 };
 
@@ -550,6 +574,29 @@ const RESULT_REQUIRED_CREATE_BLOB: &[Path] = &[
     Path { proto: "sha", json: "sha", kind: PathKind::Str },
 ];
 
+const ERRORS_GET_BLOB: &[ErrorMapping] = &[
+    ErrorMapping {
+        status: 401,
+        kind: ErrorKind::Unauthorized as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 403,
+        kind: ErrorKind::Forbidden as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 404,
+        kind: ErrorKind::NotFound as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 429,
+        kind: ErrorKind::RateLimited as i32,
+        retryable: true,
+    },
+];
+
 const ERRORS_CREATE_COMMIT: &[ErrorMapping] = &[
     ErrorMapping {
         status: 401,
@@ -744,6 +791,29 @@ const ERRORS_CREATE_TREE: &[ErrorMapping] = &[
 
 const RESULT_REQUIRED_CREATE_TREE: &[Path] = &[
     Path { proto: "sha", json: "sha", kind: PathKind::Str },
+];
+
+const ERRORS_GET_TREE: &[ErrorMapping] = &[
+    ErrorMapping {
+        status: 401,
+        kind: ErrorKind::Unauthorized as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 403,
+        kind: ErrorKind::Forbidden as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 404,
+        kind: ErrorKind::NotFound as i32,
+        retryable: false,
+    },
+    ErrorMapping {
+        status: 429,
+        kind: ErrorKind::RateLimited as i32,
+        retryable: true,
+    },
 ];
 
 const ERRORS_CREATE_ISSUE_COMMENT: &[ErrorMapping] = &[
@@ -1221,6 +1291,8 @@ pub trait GithubOperations {
     async fn put_contents(&self, req: PutContentsRequest) -> Result<PutContentsResponse, OperationError>;
     /// create_blob runs github.git.blobs.create (POST /repos/{owner}/{repository}/git/blobs).
     async fn create_blob(&self, req: CreateBlobRequest) -> Result<CreateBlobResponse, OperationError>;
+    /// get_blob runs github.git.blobs.get (GET /repos/{owner}/{repository}/git/blobs/{blob_sha}).
+    async fn get_blob(&self, req: GetBlobRequest) -> Result<GetBlobResponse, OperationError>;
     /// create_commit runs github.git.commits.create (POST /repos/{owner}/{repository}/git/commits).
     async fn create_commit(&self, req: CreateCommitRequest) -> Result<CreateCommitResponse, OperationError>;
     /// get_git_commit runs github.git.commits.get (GET /repos/{owner}/{repository}/git/commits/{commit_sha}).
@@ -1233,6 +1305,8 @@ pub trait GithubOperations {
     async fn update_ref(&self, req: UpdateRefRequest) -> Result<UpdateRefResponse, OperationError>;
     /// create_tree runs github.git.trees.create (POST /repos/{owner}/{repository}/git/trees).
     async fn create_tree(&self, req: CreateTreeRequest) -> Result<CreateTreeResponse, OperationError>;
+    /// get_tree runs github.git.trees.get (GET /repos/{owner}/{repository}/git/trees/{tree_sha}).
+    async fn get_tree(&self, req: GetTreeRequest) -> Result<GetTreeResponse, OperationError>;
     /// create_issue_comment runs github.issues.comments.create (POST /repos/{owner}/{repository}/issues/{issue_number}/comments).
     async fn create_issue_comment(&self, req: CreateIssueCommentRequest) -> Result<CreateIssueCommentResponse, OperationError>;
     /// create_issue runs github.issues.create (POST /repos/{owner}/{repository}/issues).
@@ -1481,6 +1555,29 @@ impl GithubOperations for GithubQueries {
         let resp: CreateBlobResponse = decode_response(OP_CREATE_BLOB.id, out.status, &out.body, &RESULT_REQUIRED_CREATE_BLOB, None)?;
         Ok(resp)
     }
+    /// get_blob runs github.git.blobs.get (GET /repos/{owner}/{repository}/git/blobs/{blob_sha}).
+    async fn get_blob(&self, req: GetBlobRequest) -> Result<GetBlobResponse, OperationError> {
+        let mut path_values: Vec<(&str, &str)> = Vec::new();
+        path_values.push(("owner", req.owner.as_str()));
+        path_values.push(("repository", req.repository.as_str()));
+        path_values.push(("blob_sha", req.blob_sha.as_str()));
+        let path = render_path(
+            "/repos/{owner}/{repository}/git/blobs/{blob_sha}",
+            &path_values,
+            &[],
+        )
+        .map_err(|e| OperationError::wrap(OP_GET_BLOB.id, format!("render path: {e}")))?;
+        let out = self
+            .conn
+            .do_request("GET", &path, &[], None)
+            .await
+            .map_err(|e| OperationError::wrap(OP_GET_BLOB.id, e.to_string()))?;
+        if let Some(err) = map_error(&OP_GET_BLOB, out.status, &ERRORS_GET_BLOB) {
+            return Err(err);
+        }
+        let resp: GetBlobResponse = decode_response(OP_GET_BLOB.id, out.status, &out.body, &[], None)?;
+        Ok(resp)
+    }
     /// create_commit runs github.git.commits.create (POST /repos/{owner}/{repository}/git/commits).
     async fn create_commit(&self, req: CreateCommitRequest) -> Result<CreateCommitResponse, OperationError> {
         let mut path_values: Vec<(&str, &str)> = Vec::new();
@@ -1631,6 +1728,29 @@ impl GithubOperations for GithubQueries {
             return Err(err);
         }
         let resp: CreateTreeResponse = decode_response(OP_CREATE_TREE.id, out.status, &out.body, &RESULT_REQUIRED_CREATE_TREE, Some("tree"))?;
+        Ok(resp)
+    }
+    /// get_tree runs github.git.trees.get (GET /repos/{owner}/{repository}/git/trees/{tree_sha}).
+    async fn get_tree(&self, req: GetTreeRequest) -> Result<GetTreeResponse, OperationError> {
+        let mut path_values: Vec<(&str, &str)> = Vec::new();
+        path_values.push(("owner", req.owner.as_str()));
+        path_values.push(("repository", req.repository.as_str()));
+        path_values.push(("tree_sha", req.tree_sha.as_str()));
+        let path = render_path(
+            "/repos/{owner}/{repository}/git/trees/{tree_sha}",
+            &path_values,
+            &[],
+        )
+        .map_err(|e| OperationError::wrap(OP_GET_TREE.id, format!("render path: {e}")))?;
+        let out = self
+            .conn
+            .do_request("GET", &path, &[], None)
+            .await
+            .map_err(|e| OperationError::wrap(OP_GET_TREE.id, e.to_string()))?;
+        if let Some(err) = map_error(&OP_GET_TREE, out.status, &ERRORS_GET_TREE) {
+            return Err(err);
+        }
+        let resp: GetTreeResponse = decode_response(OP_GET_TREE.id, out.status, &out.body, &[], Some("tree"))?;
         Ok(resp)
     }
     /// create_issue_comment runs github.issues.comments.create (POST /repos/{owner}/{repository}/issues/{issue_number}/comments).
