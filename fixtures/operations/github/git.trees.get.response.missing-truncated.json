@@ -1,0 +1,5 @@
+{
+  "url": "https://example.invalid/api/v3/repos/example-org/example-repo/git/trees/synthetic-tree-sha-4",
+  "tree": [],
+  "node_id": "synthetic-node-id-19"
+}

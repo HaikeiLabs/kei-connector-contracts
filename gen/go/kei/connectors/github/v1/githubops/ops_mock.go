@@ -19,12 +19,14 @@ type Mock struct {
 	ListCheckRunsFunc              func(ctx context.Context, req *github.ListCheckRunsRequest) (*github.ListCheckRunsResponse, error)
 	PutContentsFunc                func(ctx context.Context, req *github.PutContentsRequest) (*github.PutContentsResponse, error)
 	CreateBlobFunc                 func(ctx context.Context, req *github.CreateBlobRequest) (*github.CreateBlobResponse, error)
+	GetBlobFunc                    func(ctx context.Context, req *github.GetBlobRequest) (*github.GetBlobResponse, error)
 	CreateCommitFunc               func(ctx context.Context, req *github.CreateCommitRequest) (*github.CreateCommitResponse, error)
 	GetGitCommitFunc               func(ctx context.Context, req *github.GetGitCommitRequest) (*github.GetGitCommitResponse, error)
 	CreateRefFunc                  func(ctx context.Context, req *github.CreateRefRequest) (*github.CreateRefResponse, error)
 	GetRefFunc                     func(ctx context.Context, req *github.GetRefRequest) (*github.GetRefResponse, error)
 	UpdateRefFunc                  func(ctx context.Context, req *github.UpdateRefRequest) (*github.UpdateRefResponse, error)
 	CreateTreeFunc                 func(ctx context.Context, req *github.CreateTreeRequest) (*github.CreateTreeResponse, error)
+	GetTreeFunc                    func(ctx context.Context, req *github.GetTreeRequest) (*github.GetTreeResponse, error)
 	CreateIssueCommentFunc         func(ctx context.Context, req *github.CreateIssueCommentRequest) (*github.CreateIssueCommentResponse, error)
 	CreateIssueFunc                func(ctx context.Context, req *github.CreateIssueRequest) (*github.CreateIssueResponse, error)
 	GetIssueFunc                   func(ctx context.Context, req *github.GetIssueRequest) (*github.GetIssueResponse, error)
@@ -101,6 +103,14 @@ func (m *Mock) CreateBlob(ctx context.Context, req *github.CreateBlobRequest) (*
 	return m.CreateBlobFunc(ctx, req)
 }
 
+// GetBlob calls m.GetBlobFunc.
+func (m *Mock) GetBlob(ctx context.Context, req *github.GetBlobRequest) (*github.GetBlobResponse, error) {
+	if m.GetBlobFunc == nil {
+		return nil, errors.New("githubops.Mock: GetBlobFunc is not set")
+	}
+	return m.GetBlobFunc(ctx, req)
+}
+
 // CreateCommit calls m.CreateCommitFunc.
 func (m *Mock) CreateCommit(ctx context.Context, req *github.CreateCommitRequest) (*github.CreateCommitResponse, error) {
 	if m.CreateCommitFunc == nil {
@@ -147,6 +157,14 @@ func (m *Mock) CreateTree(ctx context.Context, req *github.CreateTreeRequest) (*
 		return nil, errors.New("githubops.Mock: CreateTreeFunc is not set")
 	}
 	return m.CreateTreeFunc(ctx, req)
+}
+
+// GetTree calls m.GetTreeFunc.
+func (m *Mock) GetTree(ctx context.Context, req *github.GetTreeRequest) (*github.GetTreeResponse, error) {
+	if m.GetTreeFunc == nil {
+		return nil, errors.New("githubops.Mock: GetTreeFunc is not set")
+	}
+	return m.GetTreeFunc(ctx, req)
 }
 
 // CreateIssueComment calls m.CreateIssueCommentFunc.

@@ -556,6 +556,27 @@
           "response": "kei.connectors.github.v1.CreateBlobResponse"
         },
         {
+          "id": "github.git.blobs.get",
+          "class": "read",
+          "destructive": false,
+          "deprecated": false,
+          "replaced_by": "",
+          "scopes": [
+            "contents:read"
+          ],
+          "connections": [
+            "user_oauth"
+          ],
+          "resource_template": "repos/{owner}/{repository}",
+          "semantics": {
+            "action": "read",
+            "resource_type": "git_blob",
+            "version": 1
+          },
+          "request": "kei.connectors.github.v1.GetBlobRequest",
+          "response": "kei.connectors.github.v1.GetBlobResponse"
+        },
+        {
           "id": "github.git.commits.create",
           "class": "write",
           "destructive": false,
@@ -686,6 +707,27 @@
           },
           "request": "kei.connectors.github.v1.CreateTreeRequest",
           "response": "kei.connectors.github.v1.CreateTreeResponse"
+        },
+        {
+          "id": "github.git.trees.get",
+          "class": "read",
+          "destructive": false,
+          "deprecated": false,
+          "replaced_by": "",
+          "scopes": [
+            "contents:read"
+          ],
+          "connections": [
+            "user_oauth"
+          ],
+          "resource_template": "repos/{owner}/{repository}",
+          "semantics": {
+            "action": "read",
+            "resource_type": "git_tree",
+            "version": 1
+          },
+          "request": "kei.connectors.github.v1.GetTreeRequest",
+          "response": "kei.connectors.github.v1.GetTreeResponse"
         },
         {
           "id": "github.issues.comments.create",

@@ -228,6 +228,45 @@ def _spot_github_git_commits_get(response):
     assert response.parents[0].sha == "synthetic-commit-sha-2"
 
 
+def _spot_github_git_blobs_get(response):
+    assert response.encoding == "base64"
+    assert response.HasField("sha")
+    assert response.sha == "synthetic-blob-sha-1"
+    assert response.HasField("size")
+    assert response.size == 22
+    missing = json_format.Parse(
+        _fixture("github", "git.blobs.get.response.missing-sha-size.json"),
+        git_pb2.GetBlobResponse(),
+        ignore_unknown_fields=True,
+    )
+    assert missing.HasField("sha") is False
+    assert missing.HasField("size") is False
+
+
+def _spot_github_git_trees_get(response):
+    assert response.HasField("sha")
+    assert response.sha == "synthetic-tree-sha-4"
+    assert response.HasField("truncated")
+    assert response.truncated is True
+    assert response.tree[0].HasField("sha")
+    assert response.tree[0].path == "notes.txt"
+    assert response.tree[1].HasField("size") is False
+    missing = json_format.Parse(
+        _fixture("github", "git.trees.get.response.missing-truncated.json"),
+        git_pb2.GetTreeResponse(),
+        ignore_unknown_fields=True,
+    )
+    explicit_false = json_format.Parse(
+        _fixture("github", "git.trees.get.response.false-truncated.json"),
+        git_pb2.GetTreeResponse(),
+        ignore_unknown_fields=True,
+    )
+    assert missing.HasField("sha") is False
+    assert missing.HasField("truncated") is False
+    assert explicit_false.HasField("truncated") is True
+    assert explicit_false.truncated is False
+
+
 def _spot_linear_issues_get(response):
     assert response.issue.identifier == "ENG-101"
     assert response.issue.labels[0].name == "synthetic-label"
@@ -679,6 +718,8 @@ OPS = [
     ("github.git.trees.create", "github", git_pb2.CreateTreeRequest, git_pb2.CreateTreeResponse, _spot_github_git_trees_create),
     ("github.git.commits.create", "github", git_pb2.CreateCommitRequest, git_pb2.CreateCommitResponse, _spot_github_git_commits_create),
     ("github.git.commits.get", "github", git_pb2.GetGitCommitRequest, git_pb2.GetGitCommitResponse, _spot_github_git_commits_get),
+    ("github.git.blobs.get", "github", git_pb2.GetBlobRequest, git_pb2.GetBlobResponse, _spot_github_git_blobs_get),
+    ("github.git.trees.get", "github", git_pb2.GetTreeRequest, git_pb2.GetTreeResponse, _spot_github_git_trees_get),
     ("linear.issues.get", "linear", linear_issues_pb2.GetIssueRequest, linear_issues_pb2.GetIssueResponse, _spot_linear_issues_get),
     ("linear.issues.create", "linear", linear_issues_pb2.CreateIssueRequest, linear_issues_pb2.CreateIssueResponse, _spot_linear_issues_create),
     ("linear.issues.search", "linear", linear_issues_pb2.SearchIssuesRequest, linear_issues_pb2.SearchIssuesResponse, _spot_linear_issues_search),

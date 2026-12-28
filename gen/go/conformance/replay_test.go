@@ -219,6 +219,36 @@ func TestGeneratedHTTP_Replay(t *testing.T) {
 			},
 		},
 		{
+			op: "github.git.blobs.get", connector: "github",
+			method: "GET", path: "/repos/example-org/example-repo/git/blobs/synthetic-blob-sha-1",
+			call: func(ctx context.Context, conn connection.HTTP, t *testing.T) (proto.Message, error) {
+				req := &githubv1.GetBlobRequest{}
+				loadRequest(t, "github", "github.git.blobs.get", req)
+				return githubops.New(conn).GetBlob(ctx, req)
+			},
+			check: func(t *testing.T, m proto.Message) {
+				blob := m.(*githubv1.GetBlobResponse)
+				if blob.GetEncoding() != "base64" || blob.GetSha() != "synthetic-blob-sha-1" {
+					t.Fatalf("blob = %+v", blob)
+				}
+			},
+		},
+		{
+			op: "github.git.trees.get", connector: "github",
+			method: "GET", path: "/repos/example-org/example-repo/git/trees/synthetic-tree-sha-4",
+			call: func(ctx context.Context, conn connection.HTTP, t *testing.T) (proto.Message, error) {
+				req := &githubv1.GetTreeRequest{}
+				loadRequest(t, "github", "github.git.trees.get", req)
+				return githubops.New(conn).GetTree(ctx, req)
+			},
+			check: func(t *testing.T, m proto.Message) {
+				tree := m.(*githubv1.GetTreeResponse)
+				if !tree.GetTruncated() || len(tree.GetTree()) != 2 {
+					t.Fatalf("tree = %+v, want explicit truncated response with two entries", tree)
+				}
+			},
+		},
+		{
 			op: "github.issues.create", connector: "github",
 			method: "POST", path: "/repos/example-org/example-repo/issues",
 			body: `{"body":"Synthetic body text","labels":["synthetic-label"],"title":"Synthetic new issue"}`,
@@ -506,6 +536,20 @@ func TestGeneratedGraphQL_Replay(t *testing.T) {
 			}
 			tc.check(t, resp)
 		})
+	}
+}
+
+func TestGitObjectReadDescriptorsArePerUserOnly(t *testing.T) {
+	for _, op := range []connection.Op{githubops.OpGetBlob, githubops.OpGetTree} {
+		if op.Class != connection.Read {
+			t.Errorf("%s class = %v, want read", op.ID, op.Class)
+		}
+		if !reflect.DeepEqual(op.Connections, []string{"user_oauth"}) {
+			t.Errorf("%s connections = %v, want only user_oauth", op.ID, op.Connections)
+		}
+		if op.ResourceTemplate != "repos/{owner}/{repository}" {
+			t.Errorf("%s resource = %q", op.ID, op.ResourceTemplate)
+		}
 	}
 }
 

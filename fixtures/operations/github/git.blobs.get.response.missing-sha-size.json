@@ -1,0 +1,6 @@
+{
+  "content": "",
+  "encoding": "base64",
+  "url": "https://example.invalid/api/v3/repos/example-org/example-repo/git/blobs/unknown",
+  "node_id": "synthetic-node-id-20"
+}

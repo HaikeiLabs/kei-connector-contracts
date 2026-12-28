@@ -831,6 +831,32 @@ pub struct CreateBlobResponse {
     #[prost(string, tag="2")]
     pub url: ::prost::alloc::string::String,
 }
+/// GetBlobRequest reads one Git blob object by its object SHA. The response
+/// uses GitHub's JSON representation, whose content is base64 encoded.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetBlobRequest {
+    #[prost(string, tag="1")]
+    pub owner: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repository: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub blob_sha: ::prost::alloc::string::String,
+}
+/// GetBlobResponse models one GitHub blob JSON response. content is base64
+/// encoded; reading a blob is one response, not a streaming or snapshot API.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetBlobResponse {
+    #[prost(string, tag="1")]
+    pub content: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub encoding: ::prost::alloc::string::String,
+    #[prost(string, optional, tag="3")]
+    pub sha: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(int64, optional, tag="4")]
+    pub size: ::core::option::Option<i64>,
+    #[prost(string, tag="5")]
+    pub url: ::prost::alloc::string::String,
+}
 /// TreeEntry models one entry of a git tree the contract writes: the path
 /// inside the tree, the entry mode, the entry type and the sha it points at.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -869,6 +895,48 @@ pub struct CreateTreeResponse {
     pub url: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="3")]
     pub tree: ::prost::alloc::vec::Vec<TreeEntry>,
+}
+/// GetTreeRequest reads one non-recursive Git tree object by its tree SHA.
+/// recursive is intentionally not exposed: GitHub treats any supplied value,
+/// including "false", as enabling recursive expansion.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetTreeRequest {
+    #[prost(string, tag="1")]
+    pub owner: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repository: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub tree_sha: ::prost::alloc::string::String,
+}
+/// GitTreeEntry models one entry returned by GitHub's Git Trees API.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GitTreeEntry {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub mode: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub r#type: ::prost::alloc::string::String,
+    #[prost(string, optional, tag="4")]
+    pub sha: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(int64, optional, tag="5")]
+    pub size: ::core::option::Option<i64>,
+    #[prost(string, tag="6")]
+    pub url: ::prost::alloc::string::String,
+}
+/// GetTreeResponse models one tree response. truncated is presence-aware:
+/// true means this response is incomplete, while an absent field is unknown
+/// and must not be treated as false or as proof of completeness.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetTreeResponse {
+    #[prost(string, optional, tag="1")]
+    pub sha: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag="2")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="3")]
+    pub tree: ::prost::alloc::vec::Vec<GitTreeEntry>,
+    #[prost(bool, optional, tag="4")]
+    pub truncated: ::core::option::Option<bool>,
 }
 /// CreateCommitRequest creates a commit in a GitHub repository. The commit
 /// points at an existing tree and at its parent commits by sha.

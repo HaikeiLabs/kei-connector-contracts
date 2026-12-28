@@ -27,7 +27,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file kei/connectors/github/v1/git.proto.
  */
 export const file_kei_connectors_github_v1_git: GenFile = /*@__PURE__*/
-  fileDesc("CiJrZWkvY29ubmVjdG9ycy9naXRodWIvdjEvZ2l0LnByb3RvEhhrZWkuY29ubmVjdG9ycy5naXRodWIudjEipAIKDUdldFJlZlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESFQoDcmVmGAMgASgJQgiighkECAEYATrIAZKCGcMBChNnaXRodWIuZ2l0LnJlZnMuZ2V0EgZnaXRodWIYASoDR0VUMikvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3JlZi97cmVmfToNY29udGVudHM6cmVhZEABSgZHZXRSZWZSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAGKAQ0IARIHZ2l0X3JlZhgBIiYKCUdpdE9iamVjdBILCgNzaGEYASABKAkSDAoEdHlwZRgCIAEoCSJSCg5HZXRSZWZSZXNwb25zZRILCgNyZWYYASABKAkSMwoGb2JqZWN0GAIgASgLMiMua2VpLmNvbm5lY3RvcnMuZ2l0aHViLnYxLkdpdE9iamVjdCLOAgoQQ3JlYXRlUmVmUmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARILCgNyZWYYAyABKAkSCwoDc2hhGAQgASgJOuwBkoIZ5wEKFmdpdGh1Yi5naXQucmVmcy5jcmVhdGUSBmdpdGh1YhgCKgRQT1NUMiQvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3JlZnM6DmNvbnRlbnRzOndyaXRlQAFKCUNyZWF0ZVJlZlIKdXNlcl9vYXV0aFIDcGF0WhpyZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fWIFCJEDEAJiBQiTAxADYgUIlAMQAWIHCK0DEAQYAWIFCJkDEAViBQimAxAGigENCAISB2dpdF9yZWYYAaIBA3JlZqIBCm9iamVjdC5zaGEiVQoRQ3JlYXRlUmVmUmVzcG9uc2USCwoDcmVmGAEgASgJEjMKBm9iamVjdBgCIAEoCzIjLmtlaS5jb25uZWN0b3JzLmdpdGh1Yi52MS5HaXRPYmplY3Qi/wIKEFVwZGF0ZVJlZlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESFQoDcmVmGAMgASgJQgiighkECAEYARILCgNzaGEYBCABKAkSEgoFZm9yY2UYBSABKAhIAIgBATr1AZKCGfABChZnaXRodWIuZ2l0LnJlZnMudXBkYXRlEgZnaXRodWIYAiABKgVQQVRDSDIqL3JlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9L2dpdC9yZWZzL3tyZWZ9Og5jb250ZW50czp3cml0ZUABSglVcGRhdGVSZWZSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBDQgDEgdnaXRfcmVmGAGiAQNyZWaiAQpvYmplY3Quc2hhQggKBl9mb3JjZSJVChFVcGRhdGVSZWZSZXNwb25zZRILCgNyZWYYASABKAkSMwoGb2JqZWN0GAIgASgLMiMua2VpLmNvbm5lY3RvcnMuZ2l0aHViLnYxLkdpdE9iamVjdCLPAgoRQ3JlYXRlQmxvYlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESDwoHY29udGVudBgDIAEoCRIQCghlbmNvZGluZxgEIAEoCTrjAZKCGd4BChdnaXRodWIuZ2l0LmJsb2JzLmNyZWF0ZRIGZ2l0aHViGAIqBFBPU1QyJS9yZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fS9naXQvYmxvYnM6DmNvbnRlbnRzOndyaXRlQAFKCkNyZWF0ZUJsb2JSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBDggCEghnaXRfYmxvYhgBogEDc2hhIi4KEkNyZWF0ZUJsb2JSZXNwb25zZRILCgNzaGEYASABKAkSCwoDdXJsGAIgASgJIkIKCVRyZWVFbnRyeRIMCgRwYXRoGAEgASgJEgwKBG1vZGUYAiABKAkSDAoEdHlwZRgDIAEoCRILCgNzaGEYBCABKAkihQMKEUNyZWF0ZVRyZWVSZXF1ZXN0EhUKBW93bmVyGAEgASgJQgaighkCCAESGgoKcmVwb3NpdG9yeRgCIAEoCUIGooIZAggBEjEKBHRyZWUYAyADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuVHJlZUVudHJ5EhYKCWJhc2VfdHJlZRgEIAEoCUgAiAEBOuMBkoIZ3gEKF2dpdGh1Yi5naXQudHJlZXMuY3JlYXRlEgZnaXRodWIYAioEUE9TVDIlL3JlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9L2dpdC90cmVlczoOY29udGVudHM6d3JpdGVAAUoKQ3JlYXRlVHJlZVIKdXNlcl9vYXV0aFIDcGF0WhpyZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fWIFCJEDEAJiBQiTAxADYgUIlAMQAWIHCK0DEAQYAWIFCJkDEAViBQimAxAGigEOCAISCGdpdF90cmVlGAGiAQNzaGFCDAoKX2Jhc2VfdHJlZSJhChJDcmVhdGVUcmVlUmVzcG9uc2USCwoDc2hhGAEgASgJEgsKA3VybBgCIAEoCRIxCgR0cmVlGAMgAygLMiMua2VpLmNvbm5lY3RvcnMuZ2l0aHViLnYxLlRyZWVFbnRyeSLmAgoTQ3JlYXRlQ29tbWl0UmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARIPCgdtZXNzYWdlGAMgASgJEgwKBHRyZWUYBCABKAkSDwoHcGFyZW50cxgFIAMoCTrrAZKCGeYBChlnaXRodWIuZ2l0LmNvbW1pdHMuY3JlYXRlEgZnaXRodWIYAioEUE9TVDInL3JlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9L2dpdC9jb21taXRzOg5jb250ZW50czp3cml0ZUABSgxDcmVhdGVDb21taXRSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBEAgCEgpnaXRfY29tbWl0GAGiAQNzaGEirwEKFENyZWF0ZUNvbW1pdFJlc3BvbnNlEgsKA3NoYRgBIAEoCRIQCghodG1sX3VybBgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEjEKBHRyZWUYBCABKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0EjQKB3BhcmVudHMYBSADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0IsYCChNHZXRHaXRDb21taXRSZXF1ZXN0EhUKBW93bmVyGAEgASgJQgaighkCCAESGgoKcmVwb3NpdG9yeRgCIAEoCUIGooIZAggBEhoKCmNvbW1pdF9zaGEYAyABKAlCBqKCGQIIATrfAZKCGdoBChZnaXRodWIuZ2l0LmNvbW1pdHMuZ2V0EgZnaXRodWIYASoDR0VUMjQvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L2NvbW1pdHMve2NvbW1pdF9zaGF9Og1jb250ZW50czpyZWFkQAFKDEdldEdpdENvbW1pdFIKdXNlcl9vYXV0aFIDcGF0WhpyZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fWIFCJEDEAJiBQiTAxADYgUIlAMQAWIHCK0DEAQYAYoBEAgBEgpnaXRfY29tbWl0GAEirwEKFEdldEdpdENvbW1pdFJlc3BvbnNlEgsKA3NoYRgBIAEoCRIQCghodG1sX3VybBgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEjEKBHRyZWUYBCABKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0EjQKB3BhcmVudHMYBSADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0QlZaVGdpdGh1Yi5jb20vSGFpa2VpTGFicy9rZWktY29ubmVjdG9yLWNvbnRyYWN0cy9nZW4vZ28va2VpL2Nvbm5lY3RvcnMvZ2l0aHViL3YxO2dpdGh1YmIGcHJvdG8z", [file_kei_contracts_v1_options]);
+  fileDesc("CiJrZWkvY29ubmVjdG9ycy9naXRodWIvdjEvZ2l0LnByb3RvEhhrZWkuY29ubmVjdG9ycy5naXRodWIudjEipAIKDUdldFJlZlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESFQoDcmVmGAMgASgJQgiighkECAEYATrIAZKCGcMBChNnaXRodWIuZ2l0LnJlZnMuZ2V0EgZnaXRodWIYASoDR0VUMikvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3JlZi97cmVmfToNY29udGVudHM6cmVhZEABSgZHZXRSZWZSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAGKAQ0IARIHZ2l0X3JlZhgBIiYKCUdpdE9iamVjdBILCgNzaGEYASABKAkSDAoEdHlwZRgCIAEoCSJSCg5HZXRSZWZSZXNwb25zZRILCgNyZWYYASABKAkSMwoGb2JqZWN0GAIgASgLMiMua2VpLmNvbm5lY3RvcnMuZ2l0aHViLnYxLkdpdE9iamVjdCLOAgoQQ3JlYXRlUmVmUmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARILCgNyZWYYAyABKAkSCwoDc2hhGAQgASgJOuwBkoIZ5wEKFmdpdGh1Yi5naXQucmVmcy5jcmVhdGUSBmdpdGh1YhgCKgRQT1NUMiQvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3JlZnM6DmNvbnRlbnRzOndyaXRlQAFKCUNyZWF0ZVJlZlIKdXNlcl9vYXV0aFIDcGF0WhpyZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fWIFCJEDEAJiBQiTAxADYgUIlAMQAWIHCK0DEAQYAWIFCJkDEAViBQimAxAGigENCAISB2dpdF9yZWYYAaIBA3JlZqIBCm9iamVjdC5zaGEiVQoRQ3JlYXRlUmVmUmVzcG9uc2USCwoDcmVmGAEgASgJEjMKBm9iamVjdBgCIAEoCzIjLmtlaS5jb25uZWN0b3JzLmdpdGh1Yi52MS5HaXRPYmplY3Qi/wIKEFVwZGF0ZVJlZlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESFQoDcmVmGAMgASgJQgiighkECAEYARILCgNzaGEYBCABKAkSEgoFZm9yY2UYBSABKAhIAIgBATr1AZKCGfABChZnaXRodWIuZ2l0LnJlZnMudXBkYXRlEgZnaXRodWIYAiABKgVQQVRDSDIqL3JlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9L2dpdC9yZWZzL3tyZWZ9Og5jb250ZW50czp3cml0ZUABSglVcGRhdGVSZWZSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBDQgDEgdnaXRfcmVmGAGiAQNyZWaiAQpvYmplY3Quc2hhQggKBl9mb3JjZSJVChFVcGRhdGVSZWZSZXNwb25zZRILCgNyZWYYASABKAkSMwoGb2JqZWN0GAIgASgLMiMua2VpLmNvbm5lY3RvcnMuZ2l0aHViLnYxLkdpdE9iamVjdCLPAgoRQ3JlYXRlQmxvYlJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESDwoHY29udGVudBgDIAEoCRIQCghlbmNvZGluZxgEIAEoCTrjAZKCGd4BChdnaXRodWIuZ2l0LmJsb2JzLmNyZWF0ZRIGZ2l0aHViGAIqBFBPU1QyJS9yZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fS9naXQvYmxvYnM6DmNvbnRlbnRzOndyaXRlQAFKCkNyZWF0ZUJsb2JSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBDggCEghnaXRfYmxvYhgBogEDc2hhIi4KEkNyZWF0ZUJsb2JSZXNwb25zZRILCgNzaGEYASABKAkSCwoDdXJsGAIgASgJIq0CCg5HZXRCbG9iUmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARIYCghibG9iX3NoYRgDIAEoCUIGooIZAggBOs0BkoIZyAEKFGdpdGh1Yi5naXQuYmxvYnMuZ2V0EgZnaXRodWIYASoDR0VUMjAvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L2Jsb2JzL3tibG9iX3NoYX06DWNvbnRlbnRzOnJlYWRAAUoHR2V0QmxvYlIKdXNlcl9vYXV0aFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAGKAQ4IARIIZ2l0X2Jsb2IYASJ3Cg9HZXRCbG9iUmVzcG9uc2USDwoHY29udGVudBgBIAEoCRIQCghlbmNvZGluZxgCIAEoCRIQCgNzaGEYAyABKAlIAIgBARIRCgRzaXplGAQgASgDSAGIAQESCwoDdXJsGAUgASgJQgYKBF9zaGFCBwoFX3NpemUiQgoJVHJlZUVudHJ5EgwKBHBhdGgYASABKAkSDAoEbW9kZRgCIAEoCRIMCgR0eXBlGAMgASgJEgsKA3NoYRgEIAEoCSKFAwoRQ3JlYXRlVHJlZVJlcXVlc3QSFQoFb3duZXIYASABKAlCBqKCGQIIARIaCgpyZXBvc2l0b3J5GAIgASgJQgaighkCCAESMQoEdHJlZRgDIAMoCzIjLmtlaS5jb25uZWN0b3JzLmdpdGh1Yi52MS5UcmVlRW50cnkSFgoJYmFzZV90cmVlGAQgASgJSACIAQE64wGSghneAQoXZ2l0aHViLmdpdC50cmVlcy5jcmVhdGUSBmdpdGh1YhgCKgRQT1NUMiUvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3RyZWVzOg5jb250ZW50czp3cml0ZUABSgpDcmVhdGVUcmVlUgp1c2VyX29hdXRoUgNwYXRaGnJlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9YgUIkQMQAmIFCJMDEANiBQiUAxABYgcIrQMQBBgBYgUImQMQBWIFCKYDEAaKAQ4IAhIIZ2l0X3RyZWUYAaIBA3NoYUIMCgpfYmFzZV90cmVlImEKEkNyZWF0ZVRyZWVSZXNwb25zZRILCgNzaGEYASABKAkSCwoDdXJsGAIgASgJEjEKBHRyZWUYAyADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuVHJlZUVudHJ5Iq0CCg5HZXRUcmVlUmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARIYCgh0cmVlX3NoYRgDIAEoCUIGooIZAggBOs0BkoIZyAEKFGdpdGh1Yi5naXQudHJlZXMuZ2V0EgZnaXRodWIYASoDR0VUMjAvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L3RyZWVzL3t0cmVlX3NoYX06DWNvbnRlbnRzOnJlYWRAAUoHR2V0VHJlZVIKdXNlcl9vYXV0aFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAGKAQ4IARIIZ2l0X3RyZWUYASJ7CgxHaXRUcmVlRW50cnkSDAoEcGF0aBgBIAEoCRIMCgRtb2RlGAIgASgJEgwKBHR5cGUYAyABKAkSEAoDc2hhGAQgASgJSACIAQESEQoEc2l6ZRgFIAEoA0gBiAEBEgsKA3VybBgGIAEoCUIGCgRfc2hhQgcKBV9zaXplIpQBCg9HZXRUcmVlUmVzcG9uc2USEAoDc2hhGAEgASgJSACIAQESCwoDdXJsGAIgASgJEjQKBHRyZWUYAyADKAsyJi5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0VHJlZUVudHJ5EhYKCXRydW5jYXRlZBgEIAEoCEgBiAEBQgYKBF9zaGFCDAoKX3RydW5jYXRlZCLmAgoTQ3JlYXRlQ29tbWl0UmVxdWVzdBIVCgVvd25lchgBIAEoCUIGooIZAggBEhoKCnJlcG9zaXRvcnkYAiABKAlCBqKCGQIIARIPCgdtZXNzYWdlGAMgASgJEgwKBHRyZWUYBCABKAkSDwoHcGFyZW50cxgFIAMoCTrrAZKCGeYBChlnaXRodWIuZ2l0LmNvbW1pdHMuY3JlYXRlEgZnaXRodWIYAioEUE9TVDInL3JlcG9zL3tvd25lcn0ve3JlcG9zaXRvcnl9L2dpdC9jb21taXRzOg5jb250ZW50czp3cml0ZUABSgxDcmVhdGVDb21taXRSCnVzZXJfb2F1dGhSA3BhdFoacmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX1iBQiRAxACYgUIkwMQA2IFCJQDEAFiBwitAxAEGAFiBQiZAxAFYgUIpgMQBooBEAgCEgpnaXRfY29tbWl0GAGiAQNzaGEirwEKFENyZWF0ZUNvbW1pdFJlc3BvbnNlEgsKA3NoYRgBIAEoCRIQCghodG1sX3VybBgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEjEKBHRyZWUYBCABKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0EjQKB3BhcmVudHMYBSADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0IsYCChNHZXRHaXRDb21taXRSZXF1ZXN0EhUKBW93bmVyGAEgASgJQgaighkCCAESGgoKcmVwb3NpdG9yeRgCIAEoCUIGooIZAggBEhoKCmNvbW1pdF9zaGEYAyABKAlCBqKCGQIIATrfAZKCGdoBChZnaXRodWIuZ2l0LmNvbW1pdHMuZ2V0EgZnaXRodWIYASoDR0VUMjQvcmVwb3Mve293bmVyfS97cmVwb3NpdG9yeX0vZ2l0L2NvbW1pdHMve2NvbW1pdF9zaGF9Og1jb250ZW50czpyZWFkQAFKDEdldEdpdENvbW1pdFIKdXNlcl9vYXV0aFIDcGF0WhpyZXBvcy97b3duZXJ9L3tyZXBvc2l0b3J5fWIFCJEDEAJiBQiTAxADYgUIlAMQAWIHCK0DEAQYAYoBEAgBEgpnaXRfY29tbWl0GAEirwEKFEdldEdpdENvbW1pdFJlc3BvbnNlEgsKA3NoYRgBIAEoCRIQCghodG1sX3VybBgCIAEoCRIPCgdtZXNzYWdlGAMgASgJEjEKBHRyZWUYBCABKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0EjQKB3BhcmVudHMYBSADKAsyIy5rZWkuY29ubmVjdG9ycy5naXRodWIudjEuR2l0T2JqZWN0QlZaVGdpdGh1Yi5jb20vSGFpa2VpTGFicy9rZWktY29ubmVjdG9yLWNvbnRyYWN0cy9nZW4vZ28va2VpL2Nvbm5lY3RvcnMvZ2l0aHViL3YxO2dpdGh1YmIGcHJvdG8z", [file_kei_contracts_v1_options]);
 
 /**
  * GetRefRequest reads a single git ref from a GitHub repository. The ref is
@@ -299,6 +299,76 @@ export const CreateBlobResponseSchema: GenMessage<CreateBlobResponse> = /*@__PUR
   messageDesc(file_kei_connectors_github_v1_git, 8);
 
 /**
+ * GetBlobRequest reads one Git blob object by its object SHA. The response
+ * uses GitHub's JSON representation, whose content is base64 encoded.
+ *
+ * @generated from message kei.connectors.github.v1.GetBlobRequest
+ */
+export type GetBlobRequest = Message<"kei.connectors.github.v1.GetBlobRequest"> & {
+  /**
+   * @generated from field: string owner = 1;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: string repository = 2;
+   */
+  repository: string;
+
+  /**
+   * @generated from field: string blob_sha = 3;
+   */
+  blobSha: string;
+};
+
+/**
+ * Describes the message kei.connectors.github.v1.GetBlobRequest.
+ * Use `create(GetBlobRequestSchema)` to create a new message.
+ */
+export const GetBlobRequestSchema: GenMessage<GetBlobRequest> = /*@__PURE__*/
+  messageDesc(file_kei_connectors_github_v1_git, 9);
+
+/**
+ * GetBlobResponse models one GitHub blob JSON response. content is base64
+ * encoded; reading a blob is one response, not a streaming or snapshot API.
+ *
+ * @generated from message kei.connectors.github.v1.GetBlobResponse
+ */
+export type GetBlobResponse = Message<"kei.connectors.github.v1.GetBlobResponse"> & {
+  /**
+   * @generated from field: string content = 1;
+   */
+  content: string;
+
+  /**
+   * @generated from field: string encoding = 2;
+   */
+  encoding: string;
+
+  /**
+   * @generated from field: optional string sha = 3;
+   */
+  sha?: string | undefined;
+
+  /**
+   * @generated from field: optional int64 size = 4;
+   */
+  size?: bigint | undefined;
+
+  /**
+   * @generated from field: string url = 5;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message kei.connectors.github.v1.GetBlobResponse.
+ * Use `create(GetBlobResponseSchema)` to create a new message.
+ */
+export const GetBlobResponseSchema: GenMessage<GetBlobResponse> = /*@__PURE__*/
+  messageDesc(file_kei_connectors_github_v1_git, 10);
+
+/**
  * TreeEntry models one entry of a git tree the contract writes: the path
  * inside the tree, the entry mode, the entry type and the sha it points at.
  *
@@ -331,7 +401,7 @@ export type TreeEntry = Message<"kei.connectors.github.v1.TreeEntry"> & {
  * Use `create(TreeEntrySchema)` to create a new message.
  */
 export const TreeEntrySchema: GenMessage<TreeEntry> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 9);
+  messageDesc(file_kei_connectors_github_v1_git, 11);
 
 /**
  * CreateTreeRequest creates a tree in a GitHub repository. Each entry points
@@ -367,7 +437,7 @@ export type CreateTreeRequest = Message<"kei.connectors.github.v1.CreateTreeRequ
  * Use `create(CreateTreeRequestSchema)` to create a new message.
  */
 export const CreateTreeRequestSchema: GenMessage<CreateTreeRequest> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 10);
+  messageDesc(file_kei_connectors_github_v1_git, 12);
 
 /**
  * CreateTreeResponse models the created tree: the provider answers with the
@@ -398,7 +468,118 @@ export type CreateTreeResponse = Message<"kei.connectors.github.v1.CreateTreeRes
  * Use `create(CreateTreeResponseSchema)` to create a new message.
  */
 export const CreateTreeResponseSchema: GenMessage<CreateTreeResponse> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 11);
+  messageDesc(file_kei_connectors_github_v1_git, 13);
+
+/**
+ * GetTreeRequest reads one non-recursive Git tree object by its tree SHA.
+ * recursive is intentionally not exposed: GitHub treats any supplied value,
+ * including "false", as enabling recursive expansion.
+ *
+ * @generated from message kei.connectors.github.v1.GetTreeRequest
+ */
+export type GetTreeRequest = Message<"kei.connectors.github.v1.GetTreeRequest"> & {
+  /**
+   * @generated from field: string owner = 1;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: string repository = 2;
+   */
+  repository: string;
+
+  /**
+   * @generated from field: string tree_sha = 3;
+   */
+  treeSha: string;
+};
+
+/**
+ * Describes the message kei.connectors.github.v1.GetTreeRequest.
+ * Use `create(GetTreeRequestSchema)` to create a new message.
+ */
+export const GetTreeRequestSchema: GenMessage<GetTreeRequest> = /*@__PURE__*/
+  messageDesc(file_kei_connectors_github_v1_git, 14);
+
+/**
+ * GitTreeEntry models one entry returned by GitHub's Git Trees API.
+ *
+ * @generated from message kei.connectors.github.v1.GitTreeEntry
+ */
+export type GitTreeEntry = Message<"kei.connectors.github.v1.GitTreeEntry"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: string mode = 2;
+   */
+  mode: string;
+
+  /**
+   * @generated from field: string type = 3;
+   */
+  type: string;
+
+  /**
+   * @generated from field: optional string sha = 4;
+   */
+  sha?: string | undefined;
+
+  /**
+   * @generated from field: optional int64 size = 5;
+   */
+  size?: bigint | undefined;
+
+  /**
+   * @generated from field: string url = 6;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message kei.connectors.github.v1.GitTreeEntry.
+ * Use `create(GitTreeEntrySchema)` to create a new message.
+ */
+export const GitTreeEntrySchema: GenMessage<GitTreeEntry> = /*@__PURE__*/
+  messageDesc(file_kei_connectors_github_v1_git, 15);
+
+/**
+ * GetTreeResponse models one tree response. truncated is presence-aware:
+ * true means this response is incomplete, while an absent field is unknown
+ * and must not be treated as false or as proof of completeness.
+ *
+ * @generated from message kei.connectors.github.v1.GetTreeResponse
+ */
+export type GetTreeResponse = Message<"kei.connectors.github.v1.GetTreeResponse"> & {
+  /**
+   * @generated from field: optional string sha = 1;
+   */
+  sha?: string | undefined;
+
+  /**
+   * @generated from field: string url = 2;
+   */
+  url: string;
+
+  /**
+   * @generated from field: repeated kei.connectors.github.v1.GitTreeEntry tree = 3;
+   */
+  tree: GitTreeEntry[];
+
+  /**
+   * @generated from field: optional bool truncated = 4;
+   */
+  truncated?: boolean | undefined;
+};
+
+/**
+ * Describes the message kei.connectors.github.v1.GetTreeResponse.
+ * Use `create(GetTreeResponseSchema)` to create a new message.
+ */
+export const GetTreeResponseSchema: GenMessage<GetTreeResponse> = /*@__PURE__*/
+  messageDesc(file_kei_connectors_github_v1_git, 16);
 
 /**
  * CreateCommitRequest creates a commit in a GitHub repository. The commit
@@ -438,7 +619,7 @@ export type CreateCommitRequest = Message<"kei.connectors.github.v1.CreateCommit
  * Use `create(CreateCommitRequestSchema)` to create a new message.
  */
 export const CreateCommitRequestSchema: GenMessage<CreateCommitRequest> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 12);
+  messageDesc(file_kei_connectors_github_v1_git, 17);
 
 /**
  * CreateCommitResponse models the created commit: its sha, its tree and its
@@ -478,7 +659,7 @@ export type CreateCommitResponse = Message<"kei.connectors.github.v1.CreateCommi
  * Use `create(CreateCommitResponseSchema)` to create a new message.
  */
 export const CreateCommitResponseSchema: GenMessage<CreateCommitResponse> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 13);
+  messageDesc(file_kei_connectors_github_v1_git, 18);
 
 /**
  * GetGitCommitRequest reads one git commit object from a GitHub repository
@@ -511,7 +692,7 @@ export type GetGitCommitRequest = Message<"kei.connectors.github.v1.GetGitCommit
  * Use `create(GetGitCommitRequestSchema)` to create a new message.
  */
 export const GetGitCommitRequestSchema: GenMessage<GetGitCommitRequest> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 14);
+  messageDesc(file_kei_connectors_github_v1_git, 19);
 
 /**
  * GetGitCommitResponse models the git commit object: its sha, its message,
@@ -552,5 +733,5 @@ export type GetGitCommitResponse = Message<"kei.connectors.github.v1.GetGitCommi
  * Use `create(GetGitCommitResponseSchema)` to create a new message.
  */
 export const GetGitCommitResponseSchema: GenMessage<GetGitCommitResponse> = /*@__PURE__*/
-  messageDesc(file_kei_connectors_github_v1_git, 15);
+  messageDesc(file_kei_connectors_github_v1_git, 20);
 

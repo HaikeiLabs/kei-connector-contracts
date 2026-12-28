@@ -98,9 +98,15 @@ Update its connector page and any applicable legacy capability mapping.
 protos for each configured language, validating operations and emitting
 interfaces, implementations and descriptors. `protoc-gen-kei-manifest` emits
 the connector and capability manifest using the legacy mapping file. Commit
-generated changes. The current configuration generates operations for Go,
-Python and TypeScript; Rust operation generation and four-language replay
-parity are planned. Rust message types are already generated.
+generated changes. The current configuration generates operations and message
+types for Go, Python, TypeScript and Rust. Fixture unmarshal/replay coverage
+should exercise every supported language.
+
+The remote Go, TypeScript and Rust plugin references in `buf.gen.yaml` are not
+version-pinned; Python and pyi are pinned. An unpinned plugin update can cause
+broad generated diffs unrelated to the proto change. Review those diffs rather
+than silently including them, and pin remote plugin versions in a separate
+reviewed toolchain change when reproducibility is required.
 
 Before pushing, run `buf lint`, `buf breaking --against '.git#branch=main'`,
 `buf generate`, and verify the generated diff. Run the generator tests with

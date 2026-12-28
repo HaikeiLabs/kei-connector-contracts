@@ -592,6 +592,146 @@ func (x *CreateBlobResponse) GetUrl() string {
 	return ""
 }
 
+// GetBlobRequest reads one Git blob object by its object SHA. The response
+// uses GitHub's JSON representation, whose content is base64 encoded.
+type GetBlobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         string                 `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Repository    string                 `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
+	BlobSha       string                 `protobuf:"bytes,3,opt,name=blob_sha,json=blobSha,proto3" json:"blob_sha,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlobRequest) Reset() {
+	*x = GetBlobRequest{}
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlobRequest) ProtoMessage() {}
+
+func (x *GetBlobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlobRequest.ProtoReflect.Descriptor instead.
+func (*GetBlobRequest) Descriptor() ([]byte, []int) {
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetBlobRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *GetBlobRequest) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *GetBlobRequest) GetBlobSha() string {
+	if x != nil {
+		return x.BlobSha
+	}
+	return ""
+}
+
+// GetBlobResponse models one GitHub blob JSON response. content is base64
+// encoded; reading a blob is one response, not a streaming or snapshot API.
+type GetBlobResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Content       string                 `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	Encoding      string                 `protobuf:"bytes,2,opt,name=encoding,proto3" json:"encoding,omitempty"`
+	Sha           *string                `protobuf:"bytes,3,opt,name=sha,proto3,oneof" json:"sha,omitempty"`
+	Size          *int64                 `protobuf:"varint,4,opt,name=size,proto3,oneof" json:"size,omitempty"`
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlobResponse) Reset() {
+	*x = GetBlobResponse{}
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlobResponse) ProtoMessage() {}
+
+func (x *GetBlobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlobResponse.ProtoReflect.Descriptor instead.
+func (*GetBlobResponse) Descriptor() ([]byte, []int) {
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetBlobResponse) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *GetBlobResponse) GetEncoding() string {
+	if x != nil {
+		return x.Encoding
+	}
+	return ""
+}
+
+func (x *GetBlobResponse) GetSha() string {
+	if x != nil && x.Sha != nil {
+		return *x.Sha
+	}
+	return ""
+}
+
+func (x *GetBlobResponse) GetSize() int64 {
+	if x != nil && x.Size != nil {
+		return *x.Size
+	}
+	return 0
+}
+
+func (x *GetBlobResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
 // TreeEntry models one entry of a git tree the contract writes: the path
 // inside the tree, the entry mode, the entry type and the sha it points at.
 type TreeEntry struct {
@@ -606,7 +746,7 @@ type TreeEntry struct {
 
 func (x *TreeEntry) Reset() {
 	*x = TreeEntry{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[9]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -618,7 +758,7 @@ func (x *TreeEntry) String() string {
 func (*TreeEntry) ProtoMessage() {}
 
 func (x *TreeEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[9]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -631,7 +771,7 @@ func (x *TreeEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeEntry.ProtoReflect.Descriptor instead.
 func (*TreeEntry) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{9}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TreeEntry) GetPath() string {
@@ -677,7 +817,7 @@ type CreateTreeRequest struct {
 
 func (x *CreateTreeRequest) Reset() {
 	*x = CreateTreeRequest{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[10]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -689,7 +829,7 @@ func (x *CreateTreeRequest) String() string {
 func (*CreateTreeRequest) ProtoMessage() {}
 
 func (x *CreateTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[10]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -702,7 +842,7 @@ func (x *CreateTreeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTreeRequest.ProtoReflect.Descriptor instead.
 func (*CreateTreeRequest) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{10}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateTreeRequest) GetOwner() string {
@@ -747,7 +887,7 @@ type CreateTreeResponse struct {
 
 func (x *CreateTreeResponse) Reset() {
 	*x = CreateTreeResponse{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[11]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -759,7 +899,7 @@ func (x *CreateTreeResponse) String() string {
 func (*CreateTreeResponse) ProtoMessage() {}
 
 func (x *CreateTreeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[11]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -772,7 +912,7 @@ func (x *CreateTreeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTreeResponse.ProtoReflect.Descriptor instead.
 func (*CreateTreeResponse) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{11}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateTreeResponse) GetSha() string {
@@ -796,6 +936,225 @@ func (x *CreateTreeResponse) GetTree() []*TreeEntry {
 	return nil
 }
 
+// GetTreeRequest reads one non-recursive Git tree object by its tree SHA.
+// recursive is intentionally not exposed: GitHub treats any supplied value,
+// including "false", as enabling recursive expansion.
+type GetTreeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         string                 `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Repository    string                 `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
+	TreeSha       string                 `protobuf:"bytes,3,opt,name=tree_sha,json=treeSha,proto3" json:"tree_sha,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTreeRequest) Reset() {
+	*x = GetTreeRequest{}
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTreeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTreeRequest) ProtoMessage() {}
+
+func (x *GetTreeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTreeRequest.ProtoReflect.Descriptor instead.
+func (*GetTreeRequest) Descriptor() ([]byte, []int) {
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetTreeRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *GetTreeRequest) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *GetTreeRequest) GetTreeSha() string {
+	if x != nil {
+		return x.TreeSha
+	}
+	return ""
+}
+
+// GitTreeEntry models one entry returned by GitHub's Git Trees API.
+type GitTreeEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Mode          string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Sha           *string                `protobuf:"bytes,4,opt,name=sha,proto3,oneof" json:"sha,omitempty"`
+	Size          *int64                 `protobuf:"varint,5,opt,name=size,proto3,oneof" json:"size,omitempty"`
+	Url           string                 `protobuf:"bytes,6,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GitTreeEntry) Reset() {
+	*x = GitTreeEntry{}
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GitTreeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GitTreeEntry) ProtoMessage() {}
+
+func (x *GitTreeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GitTreeEntry.ProtoReflect.Descriptor instead.
+func (*GitTreeEntry) Descriptor() ([]byte, []int) {
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GitTreeEntry) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *GitTreeEntry) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *GitTreeEntry) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *GitTreeEntry) GetSha() string {
+	if x != nil && x.Sha != nil {
+		return *x.Sha
+	}
+	return ""
+}
+
+func (x *GitTreeEntry) GetSize() int64 {
+	if x != nil && x.Size != nil {
+		return *x.Size
+	}
+	return 0
+}
+
+func (x *GitTreeEntry) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+// GetTreeResponse models one tree response. truncated is presence-aware:
+// true means this response is incomplete, while an absent field is unknown
+// and must not be treated as false or as proof of completeness.
+type GetTreeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sha           *string                `protobuf:"bytes,1,opt,name=sha,proto3,oneof" json:"sha,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	Tree          []*GitTreeEntry        `protobuf:"bytes,3,rep,name=tree,proto3" json:"tree,omitempty"`
+	Truncated     *bool                  `protobuf:"varint,4,opt,name=truncated,proto3,oneof" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTreeResponse) Reset() {
+	*x = GetTreeResponse{}
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTreeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTreeResponse) ProtoMessage() {}
+
+func (x *GetTreeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTreeResponse.ProtoReflect.Descriptor instead.
+func (*GetTreeResponse) Descriptor() ([]byte, []int) {
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetTreeResponse) GetSha() string {
+	if x != nil && x.Sha != nil {
+		return *x.Sha
+	}
+	return ""
+}
+
+func (x *GetTreeResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *GetTreeResponse) GetTree() []*GitTreeEntry {
+	if x != nil {
+		return x.Tree
+	}
+	return nil
+}
+
+func (x *GetTreeResponse) GetTruncated() bool {
+	if x != nil && x.Truncated != nil {
+		return *x.Truncated
+	}
+	return false
+}
+
 // CreateCommitRequest creates a commit in a GitHub repository. The commit
 // points at an existing tree and at its parent commits by sha.
 type CreateCommitRequest struct {
@@ -811,7 +1170,7 @@ type CreateCommitRequest struct {
 
 func (x *CreateCommitRequest) Reset() {
 	*x = CreateCommitRequest{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[12]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -823,7 +1182,7 @@ func (x *CreateCommitRequest) String() string {
 func (*CreateCommitRequest) ProtoMessage() {}
 
 func (x *CreateCommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[12]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -836,7 +1195,7 @@ func (x *CreateCommitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommitRequest.ProtoReflect.Descriptor instead.
 func (*CreateCommitRequest) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{12}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateCommitRequest) GetOwner() string {
@@ -889,7 +1248,7 @@ type CreateCommitResponse struct {
 
 func (x *CreateCommitResponse) Reset() {
 	*x = CreateCommitResponse{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[13]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -901,7 +1260,7 @@ func (x *CreateCommitResponse) String() string {
 func (*CreateCommitResponse) ProtoMessage() {}
 
 func (x *CreateCommitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[13]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -914,7 +1273,7 @@ func (x *CreateCommitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommitResponse.ProtoReflect.Descriptor instead.
 func (*CreateCommitResponse) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{13}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CreateCommitResponse) GetSha() string {
@@ -967,7 +1326,7 @@ type GetGitCommitRequest struct {
 
 func (x *GetGitCommitRequest) Reset() {
 	*x = GetGitCommitRequest{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[14]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -979,7 +1338,7 @@ func (x *GetGitCommitRequest) String() string {
 func (*GetGitCommitRequest) ProtoMessage() {}
 
 func (x *GetGitCommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[14]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -992,7 +1351,7 @@ func (x *GetGitCommitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGitCommitRequest.ProtoReflect.Descriptor instead.
 func (*GetGitCommitRequest) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{14}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetGitCommitRequest) GetOwner() string {
@@ -1032,7 +1391,7 @@ type GetGitCommitResponse struct {
 
 func (x *GetGitCommitResponse) Reset() {
 	*x = GetGitCommitResponse{}
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[15]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1044,7 +1403,7 @@ func (x *GetGitCommitResponse) String() string {
 func (*GetGitCommitResponse) ProtoMessage() {}
 
 func (x *GetGitCommitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[15]
+	mi := &file_kei_connectors_github_v1_git_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1057,7 +1416,7 @@ func (x *GetGitCommitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGitCommitResponse.ProtoReflect.Descriptor instead.
 func (*GetGitCommitResponse) Descriptor() ([]byte, []int) {
-	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{15}
+	return file_kei_connectors_github_v1_git_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetGitCommitResponse) GetSha() string {
@@ -1154,7 +1513,23 @@ const file_kei_connectors_github_v1_git_proto_rawDesc = "" +
 	"user_oauthR\x03patZ\x1arepos/{owner}/{repository}b\x05\b\x91\x03\x10\x02b\x05\b\x93\x03\x10\x03b\x05\b\x94\x03\x10\x01b\a\b\xad\x03\x10\x04\x18\x01b\x05\b\x99\x03\x10\x05b\x05\b\xa6\x03\x10\x06\x8a\x01\x0e\b\x02\x12\bgit_blob\x18\x01\xa2\x01\x03sha\"8\n" +
 	"\x12CreateBlobResponse\x12\x10\n" +
 	"\x03sha\x18\x01 \x01(\tR\x03sha\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\"Y\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\"\xc9\x02\n" +
+	"\x0eGetBlobRequest\x12\x1c\n" +
+	"\x05owner\x18\x01 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\x05owner\x12&\n" +
+	"\n" +
+	"repository\x18\x02 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\n" +
+	"repository\x12!\n" +
+	"\bblob_sha\x18\x03 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\ablobSha:\xcd\x01\x92\x82\x19\xc8\x01\n" +
+	"\x14github.git.blobs.get\x12\x06github\x18\x01*\x03GET20/repos/{owner}/{repository}/git/blobs/{blob_sha}:\rcontents:read@\x01J\aGetBlobR\n" +
+	"user_oauthZ\x1arepos/{owner}/{repository}b\x05\b\x91\x03\x10\x02b\x05\b\x93\x03\x10\x03b\x05\b\x94\x03\x10\x01b\a\b\xad\x03\x10\x04\x18\x01\x8a\x01\x0e\b\x01\x12\bgit_blob\x18\x01\"\x9a\x01\n" +
+	"\x0fGetBlobResponse\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\x12\x1a\n" +
+	"\bencoding\x18\x02 \x01(\tR\bencoding\x12\x15\n" +
+	"\x03sha\x18\x03 \x01(\tH\x00R\x03sha\x88\x01\x01\x12\x17\n" +
+	"\x04size\x18\x04 \x01(\x03H\x01R\x04size\x88\x01\x01\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03urlB\x06\n" +
+	"\x04_shaB\a\n" +
+	"\x05_size\"Y\n" +
 	"\tTreeEntry\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x12\n" +
@@ -1175,7 +1550,32 @@ const file_kei_connectors_github_v1_git_proto_rawDesc = "" +
 	"\x12CreateTreeResponse\x12\x10\n" +
 	"\x03sha\x18\x01 \x01(\tR\x03sha\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\x04tree\x18\x03 \x03(\v2#.kei.connectors.github.v1.TreeEntryR\x04tree\"\x91\x03\n" +
+	"\x04tree\x18\x03 \x03(\v2#.kei.connectors.github.v1.TreeEntryR\x04tree\"\xc9\x02\n" +
+	"\x0eGetTreeRequest\x12\x1c\n" +
+	"\x05owner\x18\x01 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\x05owner\x12&\n" +
+	"\n" +
+	"repository\x18\x02 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\n" +
+	"repository\x12!\n" +
+	"\btree_sha\x18\x03 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\atreeSha:\xcd\x01\x92\x82\x19\xc8\x01\n" +
+	"\x14github.git.trees.get\x12\x06github\x18\x01*\x03GET20/repos/{owner}/{repository}/git/trees/{tree_sha}:\rcontents:read@\x01J\aGetTreeR\n" +
+	"user_oauthZ\x1arepos/{owner}/{repository}b\x05\b\x91\x03\x10\x02b\x05\b\x93\x03\x10\x03b\x05\b\x94\x03\x10\x01b\a\b\xad\x03\x10\x04\x18\x01\x8a\x01\x0e\b\x01\x12\bgit_tree\x18\x01\"\x9d\x01\n" +
+	"\fGitTreeEntry\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x15\n" +
+	"\x03sha\x18\x04 \x01(\tH\x00R\x03sha\x88\x01\x01\x12\x17\n" +
+	"\x04size\x18\x05 \x01(\x03H\x01R\x04size\x88\x01\x01\x12\x10\n" +
+	"\x03url\x18\x06 \x01(\tR\x03urlB\x06\n" +
+	"\x04_shaB\a\n" +
+	"\x05_size\"\xaf\x01\n" +
+	"\x0fGetTreeResponse\x12\x15\n" +
+	"\x03sha\x18\x01 \x01(\tH\x00R\x03sha\x88\x01\x01\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12:\n" +
+	"\x04tree\x18\x03 \x03(\v2&.kei.connectors.github.v1.GitTreeEntryR\x04tree\x12!\n" +
+	"\ttruncated\x18\x04 \x01(\bH\x01R\ttruncated\x88\x01\x01B\x06\n" +
+	"\x04_shaB\f\n" +
+	"\n" +
+	"_truncated\"\x91\x03\n" +
 	"\x13CreateCommitRequest\x12\x1c\n" +
 	"\x05owner\x18\x01 \x01(\tB\x06\xa2\x82\x19\x02\b\x01R\x05owner\x12&\n" +
 	"\n" +
@@ -1222,7 +1622,7 @@ func file_kei_connectors_github_v1_git_proto_rawDescGZIP() []byte {
 	return file_kei_connectors_github_v1_git_proto_rawDescData
 }
 
-var file_kei_connectors_github_v1_git_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_kei_connectors_github_v1_git_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_kei_connectors_github_v1_git_proto_goTypes = []any{
 	(*GetRefRequest)(nil),        // 0: kei.connectors.github.v1.GetRefRequest
 	(*GitObject)(nil),            // 1: kei.connectors.github.v1.GitObject
@@ -1233,29 +1633,35 @@ var file_kei_connectors_github_v1_git_proto_goTypes = []any{
 	(*UpdateRefResponse)(nil),    // 6: kei.connectors.github.v1.UpdateRefResponse
 	(*CreateBlobRequest)(nil),    // 7: kei.connectors.github.v1.CreateBlobRequest
 	(*CreateBlobResponse)(nil),   // 8: kei.connectors.github.v1.CreateBlobResponse
-	(*TreeEntry)(nil),            // 9: kei.connectors.github.v1.TreeEntry
-	(*CreateTreeRequest)(nil),    // 10: kei.connectors.github.v1.CreateTreeRequest
-	(*CreateTreeResponse)(nil),   // 11: kei.connectors.github.v1.CreateTreeResponse
-	(*CreateCommitRequest)(nil),  // 12: kei.connectors.github.v1.CreateCommitRequest
-	(*CreateCommitResponse)(nil), // 13: kei.connectors.github.v1.CreateCommitResponse
-	(*GetGitCommitRequest)(nil),  // 14: kei.connectors.github.v1.GetGitCommitRequest
-	(*GetGitCommitResponse)(nil), // 15: kei.connectors.github.v1.GetGitCommitResponse
+	(*GetBlobRequest)(nil),       // 9: kei.connectors.github.v1.GetBlobRequest
+	(*GetBlobResponse)(nil),      // 10: kei.connectors.github.v1.GetBlobResponse
+	(*TreeEntry)(nil),            // 11: kei.connectors.github.v1.TreeEntry
+	(*CreateTreeRequest)(nil),    // 12: kei.connectors.github.v1.CreateTreeRequest
+	(*CreateTreeResponse)(nil),   // 13: kei.connectors.github.v1.CreateTreeResponse
+	(*GetTreeRequest)(nil),       // 14: kei.connectors.github.v1.GetTreeRequest
+	(*GitTreeEntry)(nil),         // 15: kei.connectors.github.v1.GitTreeEntry
+	(*GetTreeResponse)(nil),      // 16: kei.connectors.github.v1.GetTreeResponse
+	(*CreateCommitRequest)(nil),  // 17: kei.connectors.github.v1.CreateCommitRequest
+	(*CreateCommitResponse)(nil), // 18: kei.connectors.github.v1.CreateCommitResponse
+	(*GetGitCommitRequest)(nil),  // 19: kei.connectors.github.v1.GetGitCommitRequest
+	(*GetGitCommitResponse)(nil), // 20: kei.connectors.github.v1.GetGitCommitResponse
 }
 var file_kei_connectors_github_v1_git_proto_depIdxs = []int32{
-	1, // 0: kei.connectors.github.v1.GetRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
-	1, // 1: kei.connectors.github.v1.CreateRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
-	1, // 2: kei.connectors.github.v1.UpdateRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
-	9, // 3: kei.connectors.github.v1.CreateTreeRequest.tree:type_name -> kei.connectors.github.v1.TreeEntry
-	9, // 4: kei.connectors.github.v1.CreateTreeResponse.tree:type_name -> kei.connectors.github.v1.TreeEntry
-	1, // 5: kei.connectors.github.v1.CreateCommitResponse.tree:type_name -> kei.connectors.github.v1.GitObject
-	1, // 6: kei.connectors.github.v1.CreateCommitResponse.parents:type_name -> kei.connectors.github.v1.GitObject
-	1, // 7: kei.connectors.github.v1.GetGitCommitResponse.tree:type_name -> kei.connectors.github.v1.GitObject
-	1, // 8: kei.connectors.github.v1.GetGitCommitResponse.parents:type_name -> kei.connectors.github.v1.GitObject
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	1,  // 0: kei.connectors.github.v1.GetRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
+	1,  // 1: kei.connectors.github.v1.CreateRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
+	1,  // 2: kei.connectors.github.v1.UpdateRefResponse.object:type_name -> kei.connectors.github.v1.GitObject
+	11, // 3: kei.connectors.github.v1.CreateTreeRequest.tree:type_name -> kei.connectors.github.v1.TreeEntry
+	11, // 4: kei.connectors.github.v1.CreateTreeResponse.tree:type_name -> kei.connectors.github.v1.TreeEntry
+	15, // 5: kei.connectors.github.v1.GetTreeResponse.tree:type_name -> kei.connectors.github.v1.GitTreeEntry
+	1,  // 6: kei.connectors.github.v1.CreateCommitResponse.tree:type_name -> kei.connectors.github.v1.GitObject
+	1,  // 7: kei.connectors.github.v1.CreateCommitResponse.parents:type_name -> kei.connectors.github.v1.GitObject
+	1,  // 8: kei.connectors.github.v1.GetGitCommitResponse.tree:type_name -> kei.connectors.github.v1.GitObject
+	1,  // 9: kei.connectors.github.v1.GetGitCommitResponse.parents:type_name -> kei.connectors.github.v1.GitObject
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_kei_connectors_github_v1_git_proto_init() }
@@ -1265,13 +1671,16 @@ func file_kei_connectors_github_v1_git_proto_init() {
 	}
 	file_kei_connectors_github_v1_git_proto_msgTypes[5].OneofWrappers = []any{}
 	file_kei_connectors_github_v1_git_proto_msgTypes[10].OneofWrappers = []any{}
+	file_kei_connectors_github_v1_git_proto_msgTypes[12].OneofWrappers = []any{}
+	file_kei_connectors_github_v1_git_proto_msgTypes[15].OneofWrappers = []any{}
+	file_kei_connectors_github_v1_git_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kei_connectors_github_v1_git_proto_rawDesc), len(file_kei_connectors_github_v1_git_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

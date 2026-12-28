@@ -35,8 +35,9 @@ use haikeilabs_connector_contracts::kei::connectors::database::v1::{
 use haikeilabs_connector_contracts::kei::connectors::github::v1::{
     CreateBlobResponse, CreateCommitResponse, CreateIssueCommentResponse,
     CreateIssueResponse as GhCreateIssueResponse, CreatePullRequestResponse,
-    CreatePullReviewResponse, CreateRefResponse, CreateTreeResponse, GetCommitResponse,
-    GetContentsResponse, GetGitCommitResponse, GetIssueResponse, GetPullRequestResponse,
+    CreatePullReviewResponse, CreateRefResponse, CreateTreeResponse, GetBlobResponse,
+    GetCommitResponse, GetContentsResponse, GetGitCommitResponse, GetIssueResponse,
+    GetPullRequestResponse, GetTreeResponse,
     GetRefResponse, GetRepositoryResponse, GetRunAttemptResponse, ListCheckRunsResponse,
     ListCommitsResponse, ListContentsResponse, ListIssuesResponse, ListPullReviewsResponse,
     ListPullsResponse, ListRunJobsResponse, ListWorkflowRunsByWorkflowResponse,
@@ -389,6 +390,45 @@ fn fixtures_unmarshal() {
     let tree = resp.tree.as_ref().expect("tree present");
     assert_eq!(tree.sha, "synthetic-tree-sha-4");
     assert_eq!(resp.parents[0].sha, "synthetic-commit-sha-2");
+
+    // github.git.blobs.get — spot: base64 representation and object identity.
+    let resp: GetBlobResponse =
+        serde_json::from_str(&fixture("github", "git.blobs.get.response.json"))
+            .expect("github.git.blobs.get response unmarshals");
+    assert_eq!(resp.encoding, "base64");
+    assert_eq!(resp.sha.as_deref(), Some("synthetic-blob-sha-1"));
+    assert_eq!(resp.size, Some(22));
+    let missing_blob: GetBlobResponse = serde_json::from_str(&fixture(
+        "github",
+        "git.blobs.get.response.missing-sha-size.json",
+    ))
+    .expect("missing blob sha/size fixture unmarshals");
+    assert_eq!(missing_blob.sha, None);
+    assert_eq!(missing_blob.size, None);
+
+    // github.git.trees.get — spot: provider truncation and presence-aware fields.
+    let resp: GetTreeResponse =
+        serde_json::from_str(&fixture("github", "git.trees.get.response.json"))
+            .expect("github.git.trees.get response unmarshals");
+    assert_eq!(resp.sha.as_deref(), Some("synthetic-tree-sha-4"));
+    assert_eq!(resp.truncated, Some(true));
+    assert_eq!(resp.tree[0].sha.as_deref(), Some("synthetic-blob-sha-1"));
+    assert_eq!(resp.tree[0].path, "notes.txt");
+    assert_eq!(resp.tree[1].size, None);
+
+    let missing: GetTreeResponse = serde_json::from_str(&fixture(
+        "github",
+        "git.trees.get.response.missing-truncated.json",
+    ))
+    .expect("missing-truncated fixture unmarshals");
+    let explicit_false: GetTreeResponse = serde_json::from_str(&fixture(
+        "github",
+        "git.trees.get.response.false-truncated.json",
+    ))
+    .expect("false-truncated fixture unmarshals");
+    assert_eq!(missing.sha, None);
+    assert_eq!(missing.truncated, None);
+    assert_eq!(explicit_false.truncated, Some(false));
 
     // linear.issues.get — spot: issue.identifier and labels[0].name.
     let resp: LinearGetIssueResponse =

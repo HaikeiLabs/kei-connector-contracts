@@ -514,6 +514,60 @@ var fixtureCases = []fixtureCase{
 		},
 	},
 	{
+		op:        "github.git.blobs.get",
+		connector: "github",
+		request:   func() proto.Message { return &githubv1.GetBlobRequest{} },
+		response:  func() proto.Message { return &githubv1.GetBlobResponse{} },
+		spotCheck: func(t *testing.T, resp proto.Message) {
+			blob := resp.(*githubv1.GetBlobResponse)
+			if got := blob.GetEncoding(); got != "base64" {
+				t.Errorf("encoding = %q, want base64", got)
+			}
+			if got := blob.GetSha(); got != "synthetic-blob-sha-1" || blob.Sha == nil {
+				t.Errorf("sha = %q, want present synthetic blob sha", got)
+			}
+			if got := blob.GetSize(); got != 22 || blob.Size == nil {
+				t.Errorf("size = %d, want present 22", got)
+			}
+			missing := &githubv1.GetBlobResponse{}
+			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(readFixture(t, "github", "git.blobs.get.response.missing-sha-size.json"), missing); err != nil {
+				t.Fatalf("missing-sha-size fixture: %v", err)
+			}
+			if missing.Sha != nil || missing.Size != nil {
+				t.Errorf("missing sha/size fields decoded as present")
+			}
+		},
+	},
+	{
+		op:        "github.git.trees.get",
+		connector: "github",
+		request:   func() proto.Message { return &githubv1.GetTreeRequest{} },
+		response:  func() proto.Message { return &githubv1.GetTreeResponse{} },
+		spotCheck: func(t *testing.T, resp proto.Message) {
+			tree := resp.(*githubv1.GetTreeResponse)
+			if got := tree.GetTruncated(); !got || tree.Truncated == nil {
+				t.Errorf("truncated = %v, want present provider-reported true", got)
+			}
+			if got := tree.GetTree()[0].GetPath(); got != "notes.txt" {
+				t.Errorf("tree[0].path = %q, want notes.txt", got)
+			}
+			missing := &githubv1.GetTreeResponse{}
+			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(readFixture(t, "github", "git.trees.get.response.missing-truncated.json"), missing); err != nil {
+				t.Fatalf("missing-truncated fixture: %v", err)
+			}
+			if missing.Sha != nil || missing.Truncated != nil {
+				t.Errorf("missing sha/truncated fields decoded as present")
+			}
+			presentFalse := &githubv1.GetTreeResponse{}
+			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(readFixture(t, "github", "git.trees.get.response.false-truncated.json"), presentFalse); err != nil {
+				t.Fatalf("false-truncated fixture: %v", err)
+			}
+			if presentFalse.Truncated == nil || presentFalse.GetTruncated() {
+				t.Errorf("explicit truncated=false presence was not preserved")
+			}
+		},
+	},
+	{
 		op:        "linear.issues.get",
 		connector: "linear",
 		request:   func() proto.Message { return &linearv1.GetIssueRequest{} },

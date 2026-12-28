@@ -87,6 +87,17 @@ _SPEC_CREATE_BLOB = {
     "next_cursor_field": "",
     "result_required": ["sha"],
 }
+OP_GET_BLOB = Op(id="github.git.blobs.get", op_class=OpClass.READ, destructive=False, resource_template="repos/{owner}/{repository}", method_name="GetBlob", connections=("user_oauth",), transport=Transport.HTTP)
+_SPEC_GET_BLOB = {
+    "op": OP_GET_BLOB,
+    "method": "GET",
+    "path_template": "/repos/{owner}/{repository}/git/blobs/{blob_sha}",
+    "params": [{"field": "owner", "in": "path", "multi_segment": False, "wire": "owner"}, {"field": "repository", "in": "path", "multi_segment": False, "wire": "repository"}, {"field": "blob_sha", "in": "path", "multi_segment": False, "wire": "blob_sha"}],
+    "errors": [{"kind": "unauthorized", "retryable": False, "status": 401}, {"kind": "forbidden", "retryable": False, "status": 403}, {"kind": "not_found", "retryable": False, "status": 404}, {"kind": "rate_limited", "retryable": True, "status": 429}],
+    "graphql_document": "",
+    "cursor_field": "",
+    "next_cursor_field": "",
+}
 OP_CREATE_COMMIT = Op(id="github.git.commits.create", op_class=OpClass.WRITE, destructive=False, resource_template="repos/{owner}/{repository}", method_name="CreateCommit", connections=("user_oauth", "pat"), transport=Transport.HTTP)
 _SPEC_CREATE_COMMIT = {
     "op": OP_CREATE_COMMIT,
@@ -156,6 +167,17 @@ _SPEC_CREATE_TREE = {
     "cursor_field": "",
     "next_cursor_field": "",
     "result_required": ["sha"],
+}
+OP_GET_TREE = Op(id="github.git.trees.get", op_class=OpClass.READ, destructive=False, resource_template="repos/{owner}/{repository}", method_name="GetTree", connections=("user_oauth",), transport=Transport.HTTP)
+_SPEC_GET_TREE = {
+    "op": OP_GET_TREE,
+    "method": "GET",
+    "path_template": "/repos/{owner}/{repository}/git/trees/{tree_sha}",
+    "params": [{"field": "owner", "in": "path", "multi_segment": False, "wire": "owner"}, {"field": "repository", "in": "path", "multi_segment": False, "wire": "repository"}, {"field": "tree_sha", "in": "path", "multi_segment": False, "wire": "tree_sha"}],
+    "errors": [{"kind": "unauthorized", "retryable": False, "status": 401}, {"kind": "forbidden", "retryable": False, "status": 403}, {"kind": "not_found", "retryable": False, "status": 404}, {"kind": "rate_limited", "retryable": True, "status": 429}],
+    "graphql_document": "",
+    "cursor_field": "",
+    "next_cursor_field": "",
 }
 OP_CREATE_ISSUE_COMMENT = Op(id="github.issues.comments.create", op_class=OpClass.WRITE, destructive=False, resource_template="repos/{owner}/{repository}", method_name="CreateIssueComment", connections=("user_oauth", "pat"), transport=Transport.HTTP)
 _SPEC_CREATE_ISSUE_COMMENT = {
@@ -355,6 +377,8 @@ class GithubOperations(Protocol):
         ...
     async def create_blob(self, req: git_pb2.CreateBlobRequest) -> git_pb2.CreateBlobResponse:
         ...
+    async def get_blob(self, req: git_pb2.GetBlobRequest) -> git_pb2.GetBlobResponse:
+        ...
     async def create_commit(self, req: git_pb2.CreateCommitRequest) -> git_pb2.CreateCommitResponse:
         ...
     async def get_git_commit(self, req: git_pb2.GetGitCommitRequest) -> git_pb2.GetGitCommitResponse:
@@ -366,6 +390,8 @@ class GithubOperations(Protocol):
     async def update_ref(self, req: git_pb2.UpdateRefRequest) -> git_pb2.UpdateRefResponse:
         ...
     async def create_tree(self, req: git_pb2.CreateTreeRequest) -> git_pb2.CreateTreeResponse:
+        ...
+    async def get_tree(self, req: git_pb2.GetTreeRequest) -> git_pb2.GetTreeResponse:
         ...
     async def create_issue_comment(self, req: issues_pb2.CreateIssueCommentRequest) -> issues_pb2.CreateIssueCommentResponse:
         ...
@@ -427,6 +453,9 @@ class GithubQueries:
     async def create_blob(self, req: git_pb2.CreateBlobRequest) -> git_pb2.CreateBlobResponse:
         return await call_http(self._conn, _SPEC_CREATE_BLOB, req, git_pb2.CreateBlobResponse)
 
+    async def get_blob(self, req: git_pb2.GetBlobRequest) -> git_pb2.GetBlobResponse:
+        return await call_http(self._conn, _SPEC_GET_BLOB, req, git_pb2.GetBlobResponse)
+
     async def create_commit(self, req: git_pb2.CreateCommitRequest) -> git_pb2.CreateCommitResponse:
         return await call_http(self._conn, _SPEC_CREATE_COMMIT, req, git_pb2.CreateCommitResponse)
 
@@ -444,6 +473,9 @@ class GithubQueries:
 
     async def create_tree(self, req: git_pb2.CreateTreeRequest) -> git_pb2.CreateTreeResponse:
         return await call_http(self._conn, _SPEC_CREATE_TREE, req, git_pb2.CreateTreeResponse)
+
+    async def get_tree(self, req: git_pb2.GetTreeRequest) -> git_pb2.GetTreeResponse:
+        return await call_http(self._conn, _SPEC_GET_TREE, req, git_pb2.GetTreeResponse)
 
     async def create_issue_comment(self, req: issues_pb2.CreateIssueCommentRequest) -> issues_pb2.CreateIssueCommentResponse:
         return await call_http(self._conn, _SPEC_CREATE_ISSUE_COMMENT, req, issues_pb2.CreateIssueCommentResponse)

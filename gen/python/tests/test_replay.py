@@ -15,7 +15,7 @@ from google.protobuf import json_format
 from kei.connection import Column, OperationError, QueryResult, http_connection
 from kei.connectors.database.v1 import ops as database_ops
 from kei.connectors.database.v1 import query_pb2
-from kei.connectors.github.v1 import issues_pb2
+from kei.connectors.github.v1 import git_pb2, issues_pb2
 from kei.connectors.github.v1 import ops as github_ops
 
 REPLAY_TOKEN = "synthetic-token"
@@ -134,6 +134,43 @@ def test_get_issue_replay():
         assert github_ops.OP_GET_ISSUE.op_class.value == "read"
     finally:
         server.close()
+
+
+def test_github_git_object_reads_replay():
+    assert github_ops.OP_GET_BLOB.op_class.value == "read"
+    assert github_ops.OP_GET_BLOB.connections == ("user_oauth",)
+    assert github_ops.OP_GET_TREE.op_class.value == "read"
+    assert github_ops.OP_GET_TREE.connections == ("user_oauth",)
+
+    blob_server = _Server(200, read_fixture("github", "git.blobs.get.response.json"))
+    try:
+        queries = _github_queries(blob_server.base)
+        blob_request = json_format.Parse(
+            read_fixture("github", "git.blobs.get.request.json"), git_pb2.GetBlobRequest()
+        )
+        blob = asyncio.run(queries.get_blob(blob_request))
+        assert blob_server.rec["method"] == "GET"
+        assert blob_server.rec["path"] == "/repos/example-org/example-repo/git/blobs/synthetic-blob-sha-1"
+        assert blob_server.rec["body"] == b""
+        assert blob.encoding == "base64"
+        assert blob.sha == "synthetic-blob-sha-1"
+    finally:
+        blob_server.close()
+
+    tree_server = _Server(200, read_fixture("github", "git.trees.get.response.json"))
+    try:
+        queries = _github_queries(tree_server.base)
+        tree_request = json_format.Parse(
+            read_fixture("github", "git.trees.get.request.json"), git_pb2.GetTreeRequest()
+        )
+        tree = asyncio.run(queries.get_tree(tree_request))
+        assert tree_server.rec["method"] == "GET"
+        assert tree_server.rec["path"] == "/repos/example-org/example-repo/git/trees/synthetic-tree-sha-4"
+        assert "?" not in tree_server.rec["path"]
+        assert tree.truncated is True
+        assert tree.tree[1].HasField("size") is False
+    finally:
+        tree_server.close()
 
 
 def test_graphql_replay():
