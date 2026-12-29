@@ -8,13 +8,31 @@ together under one version.
 
 ## Unreleased
 
+## v0.25.0
+
 ### Added
 
-- **New credential-release deny reason `credential_release_failed`.** The
-  reason-code table in `docs/credential-passthrough.md` gains a catch-all
-  code for a credential release that fails for an unrecognized reason. The
-  deny response may carry a structured reason identifier; it never carries
-  the provider's raw error text.
+- **GitHub Git tree and blob reads (#181).** Adds `github.git.trees.get` for
+  one non-recursive tree object and `github.git.blobs.get` for one blob by
+  SHA. Both operations are limited to the per-user `user_oauth` connection.
+  Tree responses preserve the presence-aware `truncated` field; these
+  primitives do not establish complete source snapshots, aggregate bounds,
+  or streaming.
+
+### Changed
+
+- **Credential-release failure reason.** Documents the catch-all
+  `credential_release_failed` deny reason. Denials may carry a structured
+  reason identifier, never the provider's raw error text.
+- **Requester-governed source boundary (#180).** Documents the complete-source
+  contract and explicitly forbids shared credentials for source staging. This
+  is a boundary proposal, not an implemented snapshot or provider guarantee.
+
+### Dependencies
+
+- TypeScript lockfile: TypeScript 7.0.2 → 7.1.2.
+- Rust lockfiles: `tokio` 1.54.2 → 1.55.0 and its Windows target dependency
+  changes, including the addition of `windows-link`.
 
 ## v0.24.0
 
