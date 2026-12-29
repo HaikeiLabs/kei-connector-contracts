@@ -54,6 +54,9 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Release version consistency tests
+        run: python3 scripts/test_check_package_versions.py
+
       - name: Python tests
         # The generated python module needs a protobuf runtime at
         # least as new as the generated code (gencode 7.36.2); pytest is the

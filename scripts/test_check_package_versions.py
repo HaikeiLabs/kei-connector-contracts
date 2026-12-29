@@ -47,6 +47,26 @@ class CheckPackageVersionsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Python lockfile"):
             checker.check_versions(self.root)
 
+    def test_stale_typescript_lock_header_fails(self):
+        self.write("gen/ts/package-lock.json", json.dumps({"version": "0.24.0", "packages": {"": {"version": "0.25.0"}}}))
+        with self.assertRaisesRegex(ValueError, "TypeScript lockfile header"):
+            checker.check_versions(self.root)
+
+    def test_stale_typescript_lock_package_fails(self):
+        self.write("gen/ts/package-lock.json", json.dumps({"version": "0.25.0", "packages": {"": {"version": "0.24.0"}}}))
+        with self.assertRaisesRegex(ValueError, "TypeScript lockfile"):
+            checker.check_versions(self.root)
+
+    def test_stale_rust_package_lock_fails(self):
+        self.write("gen/rust/Cargo.lock", 'version = 4\n[[package]]\nname = "haikeilabs-connector-contracts"\nversion = "0.24.0"\n')
+        with self.assertRaisesRegex(ValueError, "Rust lockfile"):
+            checker.check_versions(self.root)
+
+    def test_stale_rust_parity_lock_fails(self):
+        self.write("scripts/parity/rust/Cargo.lock", 'version = 4\n[[package]]\nname = "haikeilabs-connector-contracts"\nversion = "0.24.0"\n')
+        with self.assertRaisesRegex(ValueError, "Rust parity lockfile"):
+            checker.check_versions(self.root)
+
     def test_stale_buf_version_fails(self):
         self.write("buf.gen.yaml", "      - contracts_version=v0.24.0\n")
         with self.assertRaisesRegex(ValueError, "buf.gen.yaml"):
