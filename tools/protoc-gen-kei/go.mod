@@ -11,8 +11,8 @@ require (
 )
 
 require (
-	golang.org/x/sync v0.8.0 // indirect
-	golang.org/x/text v0.14.0 // indirect
+	golang.org/x/sync v0.21.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 )
 
 // The plugins read the kei.contracts.v1 options through the generated Go
